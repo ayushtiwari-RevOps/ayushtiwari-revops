@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sales Brain: enterprise and recruitment sales dashboard (demo)</title>
-<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/base.css?v=5">
 <style>
   .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 980px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -78,9 +78,9 @@
   <p class="footer-note">This is a portfolio recreation with fictional data, and the activity is simulated live. The production version is a Google Apps Script web app that reads each business's team-edited tracker, with role-based views for the business head and team heads.</p>
 </div>
 
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/cases.js"></script>
-<script src="../assets/js/live.js"></script>
+<script src="../assets/js/data.js?v=5"></script>
+<script src="../assets/js/cases.js?v=5"></script>
+<script src="../assets/js/live.js?v=5"></script>
 <script>
 {
 const D = Demo, B = D.brain;
@@ -179,6 +179,6 @@ Live.on(ev => { renderAll(); if (ev) { Live.flashWho(document, ev.who); if (ev.i
 Live.start({ areas: ['brain'], bar: $('#live-bar') });
 }
 </script>
-<script src="../assets/js/case.js"></script>
+<script src="../assets/js/case.js?v=5"></script>
 </body>
 </html>

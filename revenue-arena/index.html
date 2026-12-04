@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revenue Arena: sales and account management leaderboard (demo)</title>
-<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/base.css?v=5">
 <style>
   .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .lanes { display: grid; gap: 2px; }
@@ -169,9 +169,9 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/cases.js"></script>
-<script src="../assets/js/live.js"></script>
+<script src="../assets/js/data.js?v=5"></script>
+<script src="../assets/js/cases.js?v=5"></script>
+<script src="../assets/js/live.js?v=5"></script>
 <script>
 const D = Demo, R = D.revenue;
 const $ = s => document.querySelector(s);
@@ -343,6 +343,6 @@ recompute(); renderAll();
 Live.on(ev => { renderAll(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
 Live.start({ areas: ['revenue'], bar: $('#live-bar') });
 </script>
-<script src="../assets/js/case.js"></script>
+<script src="../assets/js/case.js?v=5"></script>
 </body>
 </html>

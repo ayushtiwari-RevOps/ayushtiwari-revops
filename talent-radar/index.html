@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talent Radar: recruitment delivery dashboard (demo)</title>
-<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/base.css?v=5">
 <style>
   .pods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   @media (max-width: 900px) { .pods { grid-template-columns: 1fr; } }
@@ -109,9 +109,9 @@
   <p class="footer-note">This is a portfolio recreation with fictional data. The production version is a Google Apps Script web app that reads the team's daily activity, interview and monthly snapshot sheets. It locks trackers on Saturday nights and sends weekly and monthly PDF reports by time-driven triggers.</p>
 </div>
 
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/cases.js"></script>
-<script src="../assets/js/live.js"></script>
+<script src="../assets/js/data.js?v=5"></script>
+<script src="../assets/js/cases.js?v=5"></script>
+<script src="../assets/js/live.js?v=5"></script>
 <script>
 const D = Demo, T = D.talent;
 const $ = s => document.querySelector(s);
@@ -243,6 +243,6 @@ renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); calc(
 Live.on(ev => { refreshTotals(); renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
 Live.start({ areas: ['talent'], bar: $('#live-bar') });
 </script>
-<script src="../assets/js/case.js"></script>
+<script src="../assets/js/case.js?v=5"></script>
 </body>
 </html>

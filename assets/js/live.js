@@ -146,7 +146,12 @@
   const C = { acc: '#2B3FF5', acc2: '#8C98FF', ink: '#14213D', mute: '#C9CEDB', faint: '#E6E9F1', red: '#D63A3A' };
   const arts = []; let raf = null;
   function canvasFor(el) {
-    const c = document.createElement('canvas'); el.appendChild(c);
+    const c = document.createElement('canvas');
+    // size the canvas inline so it can never spill outside its box, even with a stale stylesheet
+    c.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;display:block';
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.overflow = 'hidden';
+    el.appendChild(c);
     const ctx = c.getContext('2d'); const st = { el, c, ctx, w: 0, h: 0, visible: true, dark: el.dataset.dark === '1' };
     const size = () => { const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); st.w = r.width; st.h = r.height; c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.resized = true; };
     size();
@@ -285,7 +290,7 @@
         },
         pulse(area) { const i = areaIx[area]; if (i === undefined) return; for (let k = 0; k < 4; k++) setTimeout(() => emit(i, true), k * 90); for (let k = 0; k < 3; k++) cells[D.randInt(0, cells.length - 1)] = 1; },
         draw(ctx, w, h) {
-          const gx = 8, gw = Math.min(150, w * 0.2), cw = gw / COLS, gh = h * 0.7, ch = gh / ROWS, gy = (h - gh) / 2;
+          const gx = 1, gw = Math.min(150, w * 0.2), cw = gw / COLS, gh = h * 0.7, ch = gh / ROWS, gy = (h - gh) / 2;
           // sheet
           for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
             const v = cells[r * COLS + c]; ctx.strokeStyle = C.faint; ctx.strokeRect(gx + c * cw + .5, gy + r * ch + .5, cw, ch);

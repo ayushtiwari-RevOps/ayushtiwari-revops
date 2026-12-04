@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delivery Desk: intern calling CRM (demo)</title>
-<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/base.css?v=5">
 <style>
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; }
@@ -135,9 +135,9 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/cases.js"></script>
-<script src="../assets/js/live.js"></script>
+<script src="../assets/js/data.js?v=5"></script>
+<script src="../assets/js/cases.js?v=5"></script>
+<script src="../assets/js/live.js?v=5"></script>
 <script>
 const D = Demo, X = D.delivery;
 const $ = s => document.querySelector(s);
@@ -263,6 +263,6 @@ refresh();
 Live.on(ev => { renderToday(); renderCampaigns(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
 Live.start({ areas: ['delivery'], bar: $('#live-bar'), every: 1800 });
 </script>
-<script src="../assets/js/case.js"></script>
+<script src="../assets/js/case.js?v=5"></script>
 </body>
 </html>
