@@ -45,6 +45,12 @@
   .reverse a.open:hover { text-decoration: underline; }
   .footer-note { border-top-color: #3A4B52; color: #8C9C9F; }
   :focus-visible { outline-color: var(--marigold); }
+  .tour-k { color: var(--paper); }
+  .tour-hint { color: #A9B7B9; }
+  .chip-t { border-color: #7FC4BD; color: #BFE3DE; }
+  .chip-t:hover { background: #22343C; }
+  .chip-t[aria-pressed="true"] { background: #7FC4BD; color: var(--ink); }
+  .case { margin-bottom: 18px; }
 </style>
 </head>
 <body>
@@ -53,10 +59,12 @@
     <div>
       <a class="back" href="../index.html">← Back to portfolio</a>
       <h1>Command Deck</h1>
-      <p class="sub">One page for the business head, so he no longer has to check four dashboards. Each card is a snapshot of one dashboard and uses the same numbers it shows. Select a card to flip it.</p>
+      <p class="sub">One page that gives the business head every team's numbers. Start with the case study below, then try the live demo.</p>
     </div>
     <span class="demo-flag">Fictional demo data, 20 Nov 2026</span>
   </header>
+
+  <div id="case-root" data-case="command-deck"></div>
 
   <section class="brief" aria-labelledby="brief-h">
     <div><h2 id="brief-h">Today's three things</h2><div class="date">Friday, 20 November</div></div>
@@ -69,6 +77,7 @@
 </div>
 
 <script src="../assets/js/data.js"></script>
+<script src="../assets/js/cases.js"></script>
 <script>
 const D = Demo, R = D.revenue, T = D.talent, X = D.delivery;
 const pace = D.DAY / D.MONTH_DAYS;
@@ -156,5 +165,6 @@ items.push(fuGap > 40
   : `${lowTeam[0].name} is lowest in the current sales cycle, at ${D.pct(lowTeam[1])}.`);
 document.getElementById('brief').innerHTML = items.map(t => `<li>${t}</li>`).join('');
 </script>
+<script src="../assets/js/case.js"></script>
 </body>
 </html>

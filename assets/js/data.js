@@ -50,7 +50,7 @@
   // =========================================================
   // REVENUE ARENA: SMB sales (15-day cycles) + AM (monthly)
   // =========================================================
-  const SALES_TARGET = 90000; // per rep per cycle, ex-GST
+  const SALES_TARGET = 100000; // per rep per cycle, ex-GST
   const PLANS_INCL = [11799, 17699, 29499, 47199, 70799]; // GST-inclusive plan prices
   const cycles = [
     { id: '2026-11-C2', label: '16–30 Nov', start: 16, days: 15, elapsed: 5, month: 'Nov' },
@@ -125,7 +125,7 @@
   const amReps = [];
   amTeams.forEach(t => {
     for (let i = 0; i < 4; i++) {
-      const target = Math.round(rand(5.2, 5.9) * 10) / 10 * 100000;
+      const target = Math.round(rand(4.0, 4.8) * 10) / 10 * 100000;
       const pace = rand(0.45, 0.92);
       const rev = target * pace * (DAY / MONTH_DAYS) * rand(1.0, 1.6);
       amReps.push({ name: person(), team: t.name, tl: t.tl, target, rev, octRev: target * rand(0.7, 1.15) });
@@ -141,7 +141,7 @@
   });
 
   const revenue = {
-    SALES_TARGET, cycles, salesTeams, amTeams, salesReps, amReps, payments, salesIncentive,
+    SALES_TARGET, LOW_PERF: 0.65, cycles, salesTeams, amTeams, salesReps, amReps, payments, salesIncentive,
     currentCycle: cycles[0],
     monthSales() { // Nov to date, both cycles
       return salesReps.reduce((s, r) => s + r.byCycle['2026-11-C1'] + r.byCycle['2026-11-C2'], 0);
@@ -155,9 +155,9 @@
   // TALENT RADAR: recruitment delivery pods
   // =========================================================
   const pods = [
-    { id: 'atlas', name: 'Atlas', type: 'Perm', lead: 'Kavya Nair', target: 2050000, size: 6 },
-    { id: 'beacon', name: 'Beacon', type: 'Perm', lead: 'Farah Qureshi', target: 2250000, size: 7 },
-    { id: 'crest', name: 'Crest', type: 'Staffing', lead: 'Meghna Das', targetJoiners: 25, size: 10 },
+    { id: 'atlas', name: 'Atlas', type: 'Perm', lead: 'Kavya Nair', target: 1800000, size: 6 },
+    { id: 'beacon', name: 'Beacon', type: 'Perm', lead: 'Farah Qureshi', target: 2400000, size: 7 },
+    { id: 'crest', name: 'Crest', type: 'Staffing', lead: 'Meghna Das', targetJoiners: 30, size: 10 },
   ];
   const recruiters = [];
   pods.forEach(p => {
@@ -187,7 +187,7 @@
     }
   });
   // bulk account handled by the staffing pod
-  const bulk = { account: 'Orbit Semiconductors (bulk)', activeJoiners: 21, flatGP: 2800, handlers: [] };
+  const bulk = { account: 'Orbit Semiconductors (bulk)', activeJoiners: 28, flatGP: 2500, perCount: 4, handlers: [] };
   bulk.handlers = recruiters.filter(r => r.pod === 'crest').slice(0, 2).map(r => r.name);
 
   function podTotals(p) {
@@ -195,7 +195,7 @@
     const sum = k => rs.reduce((s, r) => s + r[k], 0);
     const t = { recruiters: rs, cvs: sum('cvs'), scheduled: sum('scheduled'), attended: sum('attended'), offers: sum('offers'), joiners: sum('joiners'), gp: sum('gp'), octGP: sum('octGP') };
     if (p.id === 'crest') {
-      t.bulkCounted = Math.floor(bulk.activeJoiners / 3);
+      t.bulkCounted = Math.floor(bulk.activeJoiners / bulk.perCount);
       t.gp += bulk.activeJoiners * bulk.flatGP;
     }
     return t;
@@ -209,7 +209,7 @@
   }
   function staffingQualifies(r) {
     const avg = r.joiners ? r.gp / r.joiners : 0;
-    return (r.joiners >= 2 && avg >= 40000) || r.joiners >= 3;
+    return (r.joiners >= 2 && avg >= 35000) || r.joiners >= 3;
   }
   function staffingIncentive(r) { return staffingQualifies(r) ? r.joiners * 1500 : 0; }
 
@@ -230,18 +230,18 @@
   for (let i = 0; i < 14; i++) {
     const skill = rand(0.55, 1.3);
     const it = { name: person(), role: pick(ROLES), campaign: campaigns[i % 3].id, skill };
-    it.dials = Math.min(320, Math.round(rand(150, 270) * skill));
+    it.dials = Math.min(260, Math.round(rand(120, 220) * skill));
     it.connected = Math.round(it.dials * rand(0.2, 0.32));
     it.dnp = it.dials - it.connected;
     it.dnpUniqueTPOs = Math.round(it.dnp * rand(0.25, 0.4));
     it.followUps = Math.round(it.dnpUniqueTPOs * rand(0.55, 1));
     it.regs = Math.round(it.connected * rand(0.3, 0.9));
     it.leadsLeft = randInt(0, 45);
-    it.week = Array.from({ length: 5 }, () => Math.round(rand(160, 280) * skill));
+    it.week = Array.from({ length: 5 }, () => Math.round(rand(130, 230) * skill));
     interns.push(it);
   }
-  const spend = { emailsSent: 184000, emailRate: 0.01, waDelivered: 6250, waRate: 0.86 };
-  const delivery = { campaigns, interns, associates, spend, DIAL_TARGET: 250, CONNECT_TARGET: 60, LEADS_PER_DAY: 100 };
+  const spend = { emailsSent: 184000, emailRate: 0.012, waDelivered: 6250, waRate: 0.8 };
+  const delivery = { campaigns, interns, associates, spend, DIAL_TARGET: 200, CONNECT_TARGET: 50, LEADS_PER_DAY: 120, LOW_PERF: 0.65 };
 
   window.Demo = { DEMO_DATE, DAY, MONTH_DAYS, inr, lakh, pct, exGST, rng, rand, randInt, pick, person, company, revenue, talent, delivery };
 })();

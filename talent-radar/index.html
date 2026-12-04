@@ -40,10 +40,12 @@
     <div>
       <a class="back" href="../index.html">← Back to portfolio</a>
       <h1>Talent Radar</h1>
-      <p class="sub">Delivery dashboard for a 23-recruiter tech hiring business, with two permanent-hiring pods and one staffing pod. It reads the team's daily activity and placement sheets and sends every recruiter a weekly scorecard.</p>
+      <p class="sub">Delivery tracking for a tech recruitment business with permanent-hiring and staffing pods. Start with the case study below, then try the live demo.</p>
     </div>
     <span class="demo-flag">Fictional demo data, November 2026, day 20 of 30</span>
   </header>
+
+  <div id="case-root" data-case="talent-radar"></div>
 
   <nav class="tabs" role="tablist" aria-label="Talent Radar views">
     <button role="tab" aria-selected="true" data-view="overview">Overview</button>
@@ -86,7 +88,7 @@
         <h2>What-if calculator</h2>
         <p class="hint">Shows a permanent-hiring recruiter what an extra placement would be worth.</p>
         <div class="calc">
-          <label class="field">Monthly target (₹)<input type="number" id="c-target" value="340000" step="10000"></label>
+          <label class="field">Monthly target (₹)<input type="number" id="c-target" value="300000" step="10000"></label>
           <label class="field">GP so far (₹)<input type="number" id="c-gp" value="250000" step="5000"></label>
           <label class="field">One more placement (₹ GP)<input type="number" id="c-add" value="85000" step="5000"></label>
         </div>
@@ -107,6 +109,7 @@
 </div>
 
 <script src="../assets/js/data.js"></script>
+<script src="../assets/js/cases.js"></script>
 <script>
 const D = Demo, T = D.talent;
 const $ = s => document.querySelector(s);
@@ -193,8 +196,8 @@ function renderQuarter() {
       <span style="font-size:12.5px;color:var(--ink-2)">October ${D.lakh(t.octGP)}, November to date ${D.lakh(t.gp)}${p.target ? ', monthly target ' + D.lakh(p.target) : ''}</span></div></div>`;
   }).join('') + `<p class="hint" style="margin:0">Grey is October, teal is November to date. December starts on the 1st.</p>`;
   const b = T.bulk;
-  $('#bulk').innerHTML = `<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">Active joiners</div><div class="v">${b.activeJoiners}</div></div><div class="stat"><div class="k">Count toward target</div><div class="v">${Math.floor(b.activeJoiners / 3)}</div></div></div>
-    <p style="margin:0 0 8px">Every 3 active joiners count as 1 for the target and for incentives. GP is a flat ${D.inr(b.flatGP)} per joiner per month, so ${D.inr(b.activeJoiners * b.flatGP)} this month.</p>
+  $('#bulk').innerHTML = `<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">Active joiners</div><div class="v">${b.activeJoiners}</div></div><div class="stat"><div class="k">Count toward target</div><div class="v">${Math.floor(b.activeJoiners / b.perCount)}</div></div></div>
+    <p style="margin:0 0 8px">Every ${b.perCount} active joiners count as 1 for the target and for incentives. GP is a flat ${D.inr(b.flatGP)} per joiner per month, so ${D.inr(b.activeJoiners * b.flatGP)} this month.</p>
     <p class="hint" style="margin:0">Handled by ${b.handlers.join(' and ')}. ${b.account} is a fictional client.</p>`;
 }
 
@@ -235,5 +238,6 @@ $('#m-rec').onchange = renderMails; $('#m-pod').onchange = renderMails;
 
 renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); calc(); renderMails();
 </script>
+<script src="../assets/js/case.js"></script>
 </body>
 </html>

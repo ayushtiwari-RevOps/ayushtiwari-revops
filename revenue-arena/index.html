@@ -49,10 +49,12 @@
     <div>
       <a class="back" href="../index.html">← Back to portfolio</a>
       <h1>Revenue Arena</h1>
-      <p class="sub">Live revenue leaderboard for an SMB sales and account management floor. It replaced six team leads' manual Google Sheets with automatic payment sync from the CRM.</p>
+      <p class="sub">A revenue leaderboard for a sales and account management floor of about 60 people. Start with the case study below, then try the live demo.</p>
     </div>
     <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
   </header>
+
+  <div id="case-root" data-case="revenue-arena"></div>
 
   <nav class="tabs" role="tablist" aria-label="Revenue Arena views">
     <button role="tab" aria-selected="true" data-view="board">Sales leaderboard</button>
@@ -153,8 +155,8 @@
       <div class="panel">
         <h2>Performance mails</h2>
         <p class="hint">Rules run when a cycle closes. Only ops and managers can see this.</p>
-        <div class="rule"><span><b>Low performance</b>: the last completed cycle closed below 60%</span><span class="pill mid" id="lp-count"></span></div>
-        <div class="rule"><span><b>Performance improvement plan</b>: 2 of the last 3 completed cycles closed below 60% (HR in cc)</span><span class="pill bad" id="pip-count"></span></div>
+        <div class="rule"><span><b>Low performance</b>: the last completed cycle closed below 65%</span><span class="pill mid" id="lp-count"></span></div>
+        <div class="rule"><span><b>Performance improvement plan</b>: 2 of the last 3 completed cycles closed below 65% (HR in cc)</span><span class="pill bad" id="pip-count"></span></div>
         <h2 style="margin-top:18px">Flagged reps</h2>
         <div id="flags"></div>
         <div id="mail-preview" style="margin-top:14px"></div>
@@ -167,6 +169,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/js/data.js"></script>
+<script src="../assets/js/cases.js"></script>
 <script>
 const D = Demo, R = D.revenue;
 const $ = s => document.querySelector(s);
@@ -316,7 +319,7 @@ function renderAuto() {
 
   const completed = R.cycles.slice(1); // last 3 completed
   const flagged = R.salesReps.filter(r => !r.isNew).map(r => {
-    const lows = completed.map(cc => r.byCycle[cc.id] / R.SALES_TARGET < 0.6);
+    const lows = completed.map(cc => r.byCycle[cc.id] / R.SALES_TARGET < R.LOW_PERF);
     return { r, lows, lp: lows[0], pip: lows.filter(Boolean).length >= 2 };
   }).filter(x => x.lp || x.pip);
   $('#lp-count').textContent = flagged.filter(x => x.lp && !x.pip).length + ' reps';
@@ -329,12 +332,13 @@ function renderAuto() {
   document.querySelectorAll('#flags button').forEach(b => b.onclick = () => {
     const x = flagged[+b.dataset.i], last = completed.map(cc => `${cc.label}: ${D.pct(x.r.byCycle[cc.id] / R.SALES_TARGET)}`).join(', ');
     $('#mail-preview').innerHTML = `<div class="mail"><div class="mh"><span>To: <b>${x.r.name}</b></span><span>Cc: ${x.r.tl}${x.pip ? ', HR partner, Sales head' : ''}</span><span>Subject: <b>${x.pip ? 'Performance improvement plan' : 'Checking in on last cycle'}: ${x.r.name}</b></span></div>
-      <div class="mb"><p>Hi ${x.r.name.split(' ')[0]},</p><p>Your achievement over the last three cycles was ${last}. ${x.pip ? 'Because two of these closed below 60%, we\'re starting a 30-day improvement plan. Your team lead will set up time this week to agree on weekly goals.' : 'The last cycle closed below 60%. Let\'s look at your pipeline together this week so this cycle ends stronger.'}</p><p>Your team lead</p></div></div>`;
+      <div class="mb"><p>Hi ${x.r.name.split(' ')[0]},</p><p>Your achievement over the last three cycles was ${last}. ${x.pip ? 'Because two of these closed below 65%, we\'re starting a 30-day improvement plan. Your team lead will set up time this week to agree on weekly goals.' : 'The last cycle closed below 65%. Let\'s look at your pipeline together this week so this cycle ends stronger.'}</p><p>Your team lead</p></div></div>`;
   });
 }
 
 function renderAll() { renderBoard(); renderAM(); renderTL(); renderActivity(document.querySelector('#act-seg [aria-pressed="true"]').dataset.g); renderPayments(); renderAuto(); }
 recompute(); renderAll();
 </script>
+<script src="../assets/js/case.js"></script>
 </body>
 </html>

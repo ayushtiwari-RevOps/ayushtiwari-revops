@@ -42,10 +42,12 @@
     <div>
       <a class="back" href="../index.html">← Back to portfolio</a>
       <h1>Delivery Desk</h1>
-      <p class="sub">Calling CRM for a team of interns who phone college placement officers about employer campaigns. It assigns leads automatically and tracks every dial, and it checks that each unanswered call got a follow-up email.</p>
+      <p class="sub">A calling CRM for interns who phone college placement officers about employer campaigns. Start with the case study below, then try the live demo.</p>
     </div>
     <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
   </header>
+
+  <div id="case-root" data-case="delivery-desk"></div>
 
   <nav class="tabs" role="tablist" aria-label="Delivery Desk views">
     <button role="tab" aria-selected="true" data-view="today">Today</button>
@@ -59,7 +61,7 @@
     <div class="stats" id="today-stats"></div>
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Interns against daily targets</h2><p class="hint">Daily targets are 250 dials (every attempt counts) and 60 unique connects (each placement officer counts once). Follow-ups are emails sent after a call that didn't connect.</p></div>
+        <div><h2>Interns against daily targets</h2><p class="hint">Daily targets are 200 dials (every attempt counts) and 50 unique connects (each placement officer counts once). Follow-ups are emails sent after a call that didn't connect.</p></div>
         <div class="seg" id="sort-seg"><button aria-pressed="true" data-s="dials">Sort by dials</button><button aria-pressed="false" data-s="connected">By connects</button><button aria-pressed="false" data-s="gap">By follow-up gap</button></div>
       </div>
       <div class="tiles" id="tiles"></div>
@@ -78,7 +80,7 @@
         <div>Rows uploaded<b>–</b></div><div>Template check<b>–</b></div><div>Duplicates removed<b>–</b></div><div>Fields cleared<b>–</b></div>
       </div>
       <h2 style="font-size:16px">Who gets leads today</h2>
-      <p class="hint">Round robin across the selected interns, up to 100 each.</p>
+      <p class="hint">Round robin across the selected interns, up to 120 each.</p>
       <div class="chips" id="pick"></div>
       <div style="margin-top:14px"><button class="btn" id="assign" disabled>Assign leads</button></div>
       <div class="deal" id="deal"></div>
@@ -133,6 +135,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/js/data.js"></script>
+<script src="../assets/js/cases.js"></script>
 <script>
 const D = Demo, X = D.delivery;
 const $ = s => document.querySelector(s);
@@ -235,8 +238,8 @@ function renderCampaigns() {
     X.campaigns.map(c => `<tr><td>${c.name}</td><td>${c.live ? '<span class="live">Live</span>' : '<span class="pill neutral">Closed</span>'}</td><td class="num"><b>${c.regs.toLocaleString('en-IN')}</b></td><td class="num">${X.interns.filter(i => i.campaign === c.id).length}</td></tr>`).join('') + '</tbody>';
   const sp = X.spend, em = sp.emailsSent * sp.emailRate, wa = sp.waDelivered * sp.waRate, regs = X.campaigns.reduce((a, c) => a + c.regs, 0);
   $('#spend').innerHTML = `<table><tbody>
-    <tr><td>Email<br><span style="color:var(--ink-3);font-size:12.5px">${sp.emailsSent.toLocaleString('en-IN')} sent at ₹0.01 each</span></td><td class="num"><b>${D.inr(em)}</b></td></tr>
-    <tr><td>WhatsApp<br><span style="color:var(--ink-3);font-size:12.5px">${sp.waDelivered.toLocaleString('en-IN')} delivered at ₹0.86 each</span></td><td class="num"><b>${D.inr(wa)}</b></td></tr>
+    <tr><td>Email<br><span style="color:var(--ink-3);font-size:12.5px">${sp.emailsSent.toLocaleString('en-IN')} sent at ₹0.012 each</span></td><td class="num"><b>${D.inr(em)}</b></td></tr>
+    <tr><td>WhatsApp<br><span style="color:var(--ink-3);font-size:12.5px">${sp.waDelivered.toLocaleString('en-IN')} delivered at ₹0.80 each</span></td><td class="num"><b>${D.inr(wa)}</b></td></tr>
     <tr><td><b>Total</b></td><td class="num"><b>${D.inr(em + wa)}</b></td></tr>
     <tr><td>Cost per registration</td><td class="num">${'₹' + ((em + wa) / regs).toFixed(2)}</td></tr></tbody></table>`;
 }
@@ -256,5 +259,6 @@ $('#add-form').onsubmit = e => {
 function refresh() { renderToday(); renderPick(); renderTeam(); renderCampaigns(); $('#l-intern').innerHTML = X.interns.map(i => `<option>${i.name}</option>`).join(''); }
 refresh();
 </script>
+<script src="../assets/js/case.js"></script>
 </body>
 </html>

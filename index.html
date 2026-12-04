@@ -42,6 +42,14 @@
   .mini.desk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-content: center; }
   .mini.desk span { height: 34px; border-radius: 6px; background: var(--mist); position: relative; overflow: hidden; }
   .mini.desk span::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 7px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--teal) var(--w), #D3DCD6 var(--w)); }
+  .setting { padding: 34px 0 6px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 36px; border-bottom: 1px solid var(--line); }
+  .setting h2 { font-family: var(--display); font-size: 28px; margin: 0 0 12px; font-weight: 800; grid-row: span 2; }
+  .setting p { margin: 0 0 14px; max-width: 70ch; font-size: 16px; }
+  .setting p + p { color: var(--ink-2); font-size: 15px; }
+  @media (max-width: 860px) { .setting { grid-template-columns: 1fr; } }
+  .proj dt.p { color: var(--brick); } .proj dt.s { color: #8A5D00; } .proj dt.r { color: var(--teal); }
+  .proj dd { color: var(--ink); }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
   .how { padding: 40px 0 8px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
   @media (max-width: 860px) { .how { grid-template-columns: 1fr; gap: 12px; } }
   .how h2 { font-family: var(--display); font-size: 28px; margin: 0; font-weight: 800; }
@@ -56,7 +64,7 @@
       <h1>Ayush Tiwari<small>MIS and automation for sales and hiring teams</small></h1>
     </div>
     <div>
-      <p>I turn spreadsheets that people update by hand into dashboards that update themselves. Each project below began as a team keeping track in Google Sheets and ended as a live view that also sends its own reports.</p>
+      <p>I turn spreadsheets that people update by hand into dashboards that update themselves and send their own reports. Below are four of them, each written up as a case study with a demo you can click through.</p>
       <p style="color:var(--ink-2);font-size:15px">These are working recreations of what I've built. All names, clients and figures in them are fictional.</p>
       <div class="flow" aria-label="Typical pipeline"><span>CRM or database</span><em>→</em><span>Apps Script sync</span><em>→</em><span>Sheets model</span><em>→</em><span>Web dashboard</span><em>→</em><span>Scheduled mail and chat</span></div>
       <div class="links"><a class="btn" href="command-deck/index.html">Start with the Command Deck</a><a class="btn ghost" href="https://github.com/" id="gh-link">View the code on GitHub</a><a class="btn ghost" href="https://www.linkedin.com/in/ayushtiwari-revops/">LinkedIn</a></div>
@@ -64,77 +72,12 @@
   </header>
 
   <main class="work">
-    <article class="proj">
-      <a class="mini deck" href="command-deck/index.html" aria-label="Open Command Deck demo"><span>₹48L<small>Revenue</small></span><span>62%<small style="color:#A9B7B9">Hiring</small></span><span>3.1K<small>Dials</small></span></a>
-      <div>
-        <h2>Command Deck</h2>
-        <p class="for">One page for the business head, with a snapshot of every team.</p>
-        <dl>
-          <dt>Before</dt><dd>He had to open four dashboards and two sheets to answer "how are we doing this month?"</dd>
-          <dt>What it does</dt><dd>One flip card per dashboard, so the headline number is on the front and the breakdown is on the back. A rules engine writes three things to look at each morning.</dd>
-          <dt>Design rule</dt><dd>Every card reads from the same data layer as its source dashboard, so the numbers never disagree.</dd>
-        </dl>
-        <div class="stack"><span>Google Apps Script</span><span>HTML Service</span><span>Shared data layer</span></div>
-        <a href="command-deck/index.html">Open the demo</a>
-      </div>
-    </article>
-
-    <article class="proj">
-      <a class="mini" href="revenue-arena/index.html" aria-label="Open Revenue Arena demo">
-        <div class="lane">1<div><b style="width:78%"></b><i></i></div></div>
-        <div class="lane">2<div><b style="width:61%"></b><i></i></div></div>
-        <div class="lane">3<div><b style="width:47%"></b><i></i></div></div>
-        <div class="lane">4<div><b style="width:33%;background:#6FA7A2"></b><i></i></div></div>
-        <div class="lane">5<div><b style="width:18%;background:var(--brick)"></b><i></i></div></div>
-      </a>
-      <div>
-        <h2>Revenue Arena</h2>
-        <p class="for">Revenue leaderboard for an SMB sales and account management floor of about 60 people.</p>
-        <dl>
-          <dt>Before</dt><dd>Six team leads updated a Google Sheet by hand after every payment, then built leaderboards and incentive sheets from it.</dd>
-          <dt>What it does</dt><dd>Pulls payments from the CRM, converts them to GST-exclusive revenue and ranks reps against 15-day cycle targets with a pace line. It also calculates incentives, posts daily updates to team chat and drafts performance mails when cycles close.</dd>
-          <dt>Tricky part</dt><dd>Payments often land under a team lead's name, so attribution, manual overrides and cycle boundaries all have to reconcile with the CRM's monthly total.</dd>
-        </dl>
-        <div class="stack"><span>LeadSquared API</span><span>Google Apps Script</span><span>Google Sheets</span><span>Google Chat webhooks</span></div>
-        <a href="revenue-arena/index.html">Open the demo</a>
-      </div>
-    </article>
-
-    <article class="proj">
-      <a class="mini radar" href="talent-radar/index.html" aria-label="Open Talent Radar demo">
-        <svg viewBox="0 0 150 150" width="150" height="150" aria-hidden="true"><circle cx="75" cy="75" r="62" fill="none" stroke="#E2E9E3"/><circle cx="75" cy="75" r="44" fill="none" stroke="#E2E9E3"/><circle cx="75" cy="75" r="26" fill="none" stroke="#E2E9E3"/><path d="M75 13 A62 62 0 1 1 18 99" fill="none" stroke="#0E6B66" stroke-width="10" stroke-linecap="round"/><path d="M75 31 A44 44 0 0 1 110 101" fill="none" stroke="#DE9B12" stroke-width="8" stroke-linecap="round"/></svg>
-      </a>
-      <div>
-        <h2>Talent Radar</h2>
-        <p class="for">Delivery tracking for a tech recruitment business with permanent-hiring and staffing pods.</p>
-        <dl>
-          <dt>Before</dt><dd>Daily activity, interviews and placements were tracked in separate sheets per lead, and no one could see gross profit against target until month end.</dd>
-          <dt>What it does</dt><dd>Shows each pod's GP against target, a hiring funnel and per-recruiter scorecards. It also runs an incentive calculator with separate rules for permanent hiring, staffing and bulk accounts, and sends weekly PDF scorecards to every recruiter.</dd>
-          <dt>Tricky part</dt><dd>Agreeing on what counts. GP sits in the month it's recorded, not the joining month, and the trackers lock on Saturday nights so weekly numbers stay fixed.</dd>
-        </dl>
-        <div class="stack"><span>Google Apps Script</span><span>Google Sheets</span><span>Time-driven triggers</span><span>PDF mailers</span></div>
-        <a href="talent-radar/index.html">Open the demo</a>
-      </div>
-    </article>
-
-    <article class="proj">
-      <a class="mini desk" href="delivery-desk/index.html" aria-label="Open Delivery Desk demo">
-        <span style="--w:92%"></span><span style="--w:70%"></span><span style="--w:100%"></span><span style="--w:45%"></span>
-        <span style="--w:81%"></span><span style="--w:63%"></span><span style="--w:30%"></span><span style="--w:88%"></span>
-        <span style="--w:55%"></span><span style="--w:97%"></span><span style="--w:74%"></span><span style="--w:66%"></span>
-      </a>
-      <div>
-        <h2>Delivery Desk</h2>
-        <p class="for">Calling CRM for interns who phone college placement officers about employer campaigns.</p>
-        <dl>
-          <dt>Before</dt><dd>Managers couldn't see how many calls 15 interns made each day, or whether a missed call was ever followed up.</dd>
-          <dt>What it does</dt><dd>Checks lead uploads against a template, removes duplicates and assigns 100 leads per intern per day round robin. It logs every dial against a campaign and confirms each missed call was followed up with an email. Leads can add and remove interns themselves.</dd>
-          <dt>Tricky part</dt><dd>The duplicate rule. Colleges repeat, so a row only counts as a duplicate when both its number and its email have been used before.</dd>
-        </dl>
-        <div class="stack"><span>Google Apps Script</span><span>Gmail API</span><span>Email platform API</span><span>Round-robin assignment</span></div>
-        <a href="delivery-desk/index.html">Open the demo</a>
-      </div>
-    </article>
+    <section class="setting">
+      <h2>Where these come from</h2>
+      <p>I run MIS and automation for the sales, enterprise and recruitment teams of a hiring and education business. Every project below started the same way: a team tracking its work in Google Sheets by hand, and a leader who couldn't see the numbers until it was too late to act on them.</p>
+      <p>Each project follows the same arc, from the problem to what I built to the result. Open a demo and it starts with the case study, followed by a few things to try.</p>
+    </section>
+    <div id="projects"></div>
   </main>
 
   <section class="how">
@@ -150,5 +93,27 @@
 
   <p class="footer-note">Built with HTML, CSS and plain JavaScript, with no frameworks. The demo data is generated from a fixed seed in <code>assets/js/data.js</code>, so every dashboard shows the same fictional business.</p>
 </div>
+<script src="assets/js/cases.js"></script>
+<script>
+{
+const MINIS = {"command-deck": "<a class=\"mini deck\" href=\"command-deck/index.html\" aria-label=\"Open Command Deck demo\"><span>\u20b948L<small>Revenue</small></span><span>62%<small style=\"color:#A9B7B9\">Hiring</small></span><span>3.1K<small>Dials</small></span></a>", "revenue-arena": "<a class=\"mini\" href=\"revenue-arena/index.html\" aria-label=\"Open Revenue Arena demo\">\n        <div class=\"lane\">1<div><b style=\"width:78%\"></b><i></i></div></div>\n        <div class=\"lane\">2<div><b style=\"width:61%\"></b><i></i></div></div>\n        <div class=\"lane\">3<div><b style=\"width:47%\"></b><i></i></div></div>\n        <div class=\"lane\">4<div><b style=\"width:33%;background:#6FA7A2\"></b><i></i></div></div>\n        <div class=\"lane\">5<div><b style=\"width:18%;background:var(--brick)\"></b><i></i></div></div>\n      </a>", "talent-radar": "<a class=\"mini radar\" href=\"talent-radar/index.html\" aria-label=\"Open Talent Radar demo\">\n        <svg viewBox=\"0 0 150 150\" width=\"150\" height=\"150\" aria-hidden=\"true\"><circle cx=\"75\" cy=\"75\" r=\"62\" fill=\"none\" stroke=\"#E2E9E3\"/><circle cx=\"75\" cy=\"75\" r=\"44\" fill=\"none\" stroke=\"#E2E9E3\"/><circle cx=\"75\" cy=\"75\" r=\"26\" fill=\"none\" stroke=\"#E2E9E3\"/><path d=\"M75 13 A62 62 0 1 1 18 99\" fill=\"none\" stroke=\"#0E6B66\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M75 31 A44 44 0 0 1 110 101\" fill=\"none\" stroke=\"#DE9B12\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>\n      </a>", "delivery-desk": "<a class=\"mini desk\" href=\"delivery-desk/index.html\" aria-label=\"Open Delivery Desk demo\">\n        <span style=\"--w:92%\"></span><span style=\"--w:70%\"></span><span style=\"--w:100%\"></span><span style=\"--w:45%\"></span>\n        <span style=\"--w:81%\"></span><span style=\"--w:63%\"></span><span style=\"--w:30%\"></span><span style=\"--w:88%\"></span>\n        <span style=\"--w:55%\"></span><span style=\"--w:97%\"></span><span style=\"--w:74%\"></span><span style=\"--w:66%\"></span>\n      </a>"};
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+document.getElementById('projects').innerHTML = CASES.map(c => `
+  <article class="proj">
+    ${MINIS[c.id] || ''}
+    <div>
+      <h2>${esc(c.name)}</h2>
+      <p class="for">${esc(c.tagline)}</p>
+      <dl>
+        <dt class="p">The problem</dt><dd>${esc(c.problemShort)}</dd>
+        <dt class="s">What I built</dt><dd>${esc(c.solutionShort)}</dd>
+        <dt class="r">The result</dt><dd>${esc(c.outcomeShort)}</dd>
+      </dl>
+      <div class="stack">${c.stack.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="cta"><a class="btn" href="${c.path}">Open the live demo</a><a class="btn ghost" href="${c.path}#case">Read the full case study</a></div>
+    </div>
+  </article>`).join('');
+}
+</script>
 </body>
 </html>
