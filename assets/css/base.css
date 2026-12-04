@@ -173,5 +173,6 @@ label.field { display: grid; gap: 4px; font-size: 12px; color: var(--ink-3); }
 /* generative header visual */
 .topbar-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .hero-vis { width: 380px; height: 150px; position: relative; }
-.hero-vis canvas, .art canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+[data-hero] { position: relative; overflow: hidden; }
+[data-hero] > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 @media (max-width: 760px) { .topbar-right { width: 100%; align-items: stretch; } .hero-vis { width: 100%; height: 130px; } }
