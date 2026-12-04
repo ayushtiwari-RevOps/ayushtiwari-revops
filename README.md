@@ -52,4 +52,4 @@ HTML, CSS and plain JavaScript, with no frameworks. Fonts are Bricolage Grotesqu
 
 ---
 
-Built by **Ayush Tiwari**. [LinkedIn](https://www.linkedin.com/in/<your-handle>/)
+Built by **Ayush Tiwari**. [LinkedIn](https://www.linkedin.com/in/ayushtiwari-revops/)
