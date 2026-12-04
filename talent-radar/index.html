@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Radar: recruitment delivery dashboard (demo)</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<style>
+  .pods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .pods { grid-template-columns: 1fr; } }
+  .pod { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; cursor: pointer; text-align: left; }
+  .pod:hover { border-color: var(--ink-3); }
+  .pod[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .pod h3 { font-family: var(--display); font-size: 22px; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+  .pod .lead { color: var(--ink-3); font-size: 13px; margin-bottom: 8px; }
+  .pod dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; font-size: 13.5px; }
+  .pod dt { color: var(--ink-2); } .pod dd { margin: 0; text-align: right; font-weight: 600; }
+  .radar text { font-family: var(--display); }
+  .funnel { display: grid; gap: 8px; }
+  .fstep { display: grid; grid-template-columns: 150px 1fr 96px; gap: 12px; align-items: center; font-size: 14px; }
+  .fbar { height: 26px; background: var(--teal); border-radius: 4px; margin: 0 auto; transition: width .4s ease; }
+  .fstep:nth-child(2) .fbar { background: #2A807A; } .fstep:nth-child(3) .fbar { background: #4C958F; }
+  .fstep:nth-child(4) .fbar { background: var(--marigold); } .fstep:nth-child(5) .fbar { background: #B97A00; }
+  .conv { font-size: 12.5px; color: var(--ink-3); text-align: right; }
+  .weeks { display: flex; align-items: flex-end; gap: 10px; height: 230px; padding-top: 10px; }
+  .wk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 11.5px; color: var(--ink-3); }
+  .wk .bars { display: flex; gap: 3px; align-items: flex-end; height: 100%; }
+  .wk .bars span { width: 12px; border-radius: 3px 3px 0 0; }
+  .qbars { display: grid; gap: 14px; }
+  .qrow { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; }
+  .qrow .b { height: 16px; border-radius: 3px; margin: 2px 0; }
+  .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+  .calc-out { font-family: var(--display); font-size: 34px; font-weight: 600; margin: 14px 0 2px; }
+  .drill td:first-child { cursor: pointer; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <a class="back" href="../index.html">← Back to portfolio</a>
+      <h1>Talent Radar</h1>
+      <p class="sub">Delivery dashboard for a 23-recruiter tech hiring business, with two permanent-hiring pods and one staffing pod. It reads the team's daily activity and placement sheets and sends every recruiter a weekly scorecard.</p>
+    </div>
+    <span class="demo-flag">Fictional demo data, November 2026, day 20 of 30</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Talent Radar views">
+    <button role="tab" aria-selected="true" data-view="overview">Overview</button>
+    <button role="tab" aria-selected="false" data-view="recruiters">Recruiters</button>
+    <button role="tab" aria-selected="false" data-view="quarter">Quarter</button>
+    <button role="tab" aria-selected="false" data-view="incentives">Incentives</button>
+    <button role="tab" aria-selected="false" data-view="mails">Weekly mails</button>
+  </nav>
+
+  <section class="view active" id="v-overview">
+    <div class="stats" id="ov-stats"></div>
+    <div class="pods" id="pods"></div>
+    <div class="grid g-2">
+      <div class="panel"><h2 id="funnel-title">Hiring funnel</h2><p class="hint">Selecting a pod above filters this view. Interview counts come from the interview tracker, not the daily activity report.</p><div class="funnel" id="funnel"></div></div>
+      <div class="panel"><h2>Weekly activity, last 8 weeks</h2><p class="hint"><span style="color:var(--teal)">■</span> CVs shared, <span style="color:var(--marigold)">■</span> interviews scheduled. Trackers lock every Saturday night, so weekly numbers don't change after the fact.</p><div class="weeks" id="weeks"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-recruiters">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Recruiter scorecard</h2><p class="hint">Select a name to see their weekly mail. Recruiters don't log in to the dashboard; they get the mail instead.</p></div>
+        <div class="seg" id="type-seg"><button aria-pressed="true" data-t="">All</button><button aria-pressed="false" data-t="Perm">Permanent</button><button aria-pressed="false" data-t="Staffing">Staffing</button></div>
+      </div>
+      <div class="table-wrap"><table id="rec-table" class="drill"></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-quarter">
+    <div class="grid g-main">
+      <div class="panel"><h2>Gross profit by month, Q3 FY27</h2><p class="hint">GP is counted in the month the placement is recorded in the snapshot sheet, not by joining date. November is month to date.</p><div class="qbars" id="qbars"></div></div>
+      <div class="panel"><h2>Bulk account</h2><p class="hint">High-volume staffing account with its own counting rule.</p><div id="bulk"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-incentives">
+    <div class="grid g-main">
+      <div class="panel"><h2>Incentive tracker, November to date</h2><p class="hint">Permanent hiring pays on GP against target. Staffing pays per joiner once the recruiter qualifies. The slabs here are illustrative.</p><div class="table-wrap"><table id="inc-table"></table></div></div>
+      <div class="panel">
+        <h2>What-if calculator</h2>
+        <p class="hint">Shows a permanent-hiring recruiter what an extra placement would be worth.</p>
+        <div class="calc">
+          <label class="field">Monthly target (₹)<input type="number" id="c-target" value="340000" step="10000"></label>
+          <label class="field">GP so far (₹)<input type="number" id="c-gp" value="250000" step="5000"></label>
+          <label class="field">One more placement (₹ GP)<input type="number" id="c-add" value="85000" step="5000"></label>
+        </div>
+        <div class="calc-out" id="c-out"></div>
+        <p class="hint" id="c-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-mails">
+    <div class="grid g-2">
+      <div class="panel"><div class="panel-head"><h2>Recruiter mail</h2><label class="field">Recruiter <select id="m-rec"></select></label></div><p class="hint">Sent every Monday morning with a PDF attached.</p><div id="mail-rec"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Lead mail</h2><label class="field">Pod <select id="m-pod"></select></label></div><p class="hint">Sent to each delivery lead with team metrics. A monthly version compares the team target with GP achieved.</p><div id="mail-lead"></div></div>
+    </div>
+  </section>
+
+  <p class="footer-note">This is a portfolio recreation with fictional data. The production version is a Google Apps Script web app that reads the team's daily activity, interview and monthly snapshot sheets. It locks trackers on Saturday nights and sends weekly and monthly PDF reports by time-driven triggers.</p>
+</div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const D = Demo, T = D.talent;
+const $ = s => document.querySelector(s);
+const pace = T.DAY / T.MONTH_DAYS;
+let activePod = '';
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + b.dataset.view));
+}));
+const goTab = v => document.querySelector(`.tabs [data-view="${v}"]`).click();
+
+const totals = Object.fromEntries(T.pods.map(p => [p.id, T.podTotals(p)]));
+const progress = p => p.type === 'Perm' ? totals[p.id].gp / p.target : (totals[p.id].joiners + totals[p.id].bulkCounted) / p.targetJoiners;
+
+function radar(p) {
+  const v = progress(p), R1 = 62, C = 2 * Math.PI;
+  const arc = (r, f) => { const a = Math.min(f, 0.999) * C - Math.PI / 2, x = 75 + r * Math.cos(a), y = 75 + r * Math.sin(a); return `M75 ${75 - r} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
+  const pa = pace * C - Math.PI / 2;
+  const color = v >= pace ? 'var(--teal)' : v >= pace * 0.75 ? 'var(--marigold)' : 'var(--brick)';
+  return `<svg class="radar" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="${p.name} at ${D.pct(v)} of target">
+    ${[62, 46, 30].map(r => `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--mist)" stroke-width="1"/>`).join('')}
+    <line x1="75" y1="5" x2="75" y2="145" stroke="var(--mist)"/><line x1="5" y1="75" x2="145" y2="75" stroke="var(--mist)"/>
+    <path d="${arc(R1, v)}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"/>
+    <line x1="${75 + 52 * Math.cos(pa)}" y1="${75 + 52 * Math.sin(pa)}" x2="${75 + 72 * Math.cos(pa)}" y2="${75 + 72 * Math.sin(pa)}" stroke="var(--ink)" stroke-width="2"/>
+    <text x="75" y="80" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${D.pct(v)}</text>
+    <text x="75" y="98" text-anchor="middle" font-size="10" fill="var(--ink-3)">of target</text></svg>`;
+}
+
+function renderOverview() {
+  const perm = T.pods.filter(p => p.type === 'Perm');
+  const permGP = perm.reduce((s, p) => s + totals[p.id].gp, 0), permT = perm.reduce((s, p) => s + p.target, 0);
+  const crest = T.pods.find(p => p.id === 'crest');
+  const all = Object.values(totals);
+  $('#ov-stats').innerHTML = [
+    ['Permanent-hiring GP', D.lakh(permGP), 'of ' + D.lakh(permT) + ', pace ' + D.pct(pace)],
+    ['Staffing joiners', (totals.crest.joiners + totals.crest.bulkCounted) + ' / ' + crest.targetJoiners, 'includes the bulk account'],
+    ['Interviews done', all.reduce((s, t) => s + t.attended, 0), all.reduce((s, t) => s + t.scheduled, 0) + ' scheduled'],
+    ['Offers', all.reduce((s, t) => s + t.offers, 0), all.reduce((s, t) => s + t.joiners, 0) + ' joined'],
+  ].map(([k, v, d]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  $('#pods').innerHTML = T.pods.map(p => {
+    const t = totals[p.id];
+    const rows = p.type === 'Perm'
+      ? [['Target', D.lakh(p.target)], ['GP', D.lakh(t.gp)], ['Gap', D.lakh(Math.max(0, p.target - t.gp))], ['Joiners', t.joiners]]
+      : [['Target', p.targetJoiners + ' joiners'], ['Joiners', t.joiners + ' + ' + t.bulkCounted + ' bulk'], ['GP', D.lakh(t.gp)], ['Members', p.size]];
+    return `<button class="pod" aria-pressed="${activePod === p.id}" data-p="${p.id}">${radar(p)}<div><h3>${p.name}</h3><div class="lead">${p.type} pod, led by ${p.lead}</div><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></button>`;
+  }).join('');
+  document.querySelectorAll('.pod').forEach(b => b.onclick = () => { activePod = activePod === b.dataset.p ? '' : b.dataset.p; renderOverview(); });
+
+  const src = activePod ? [totals[activePod]] : all;
+  const f = k => src.reduce((s, t) => s + t[k], 0);
+  const steps = [['CVs shared', f('cvs')], ['Interviews scheduled', f('scheduled')], ['Interviews done', f('attended')], ['Offers', f('offers')], ['Joiners', f('joiners')]];
+  $('#funnel-title').textContent = 'Hiring funnel, ' + (activePod ? T.pods.find(p => p.id === activePod).name + ' pod' : 'all pods');
+  $('#funnel').innerHTML = steps.map(([k, v], i) => `<div class="fstep"><span>${k}</span><div class="fbar" style="width:${Math.max(4, v / steps[0][1] * 100)}%"></div><span class="num" style="text-align:right"><b>${v}</b>${i ? `<div class="conv">${D.pct(v / steps[i - 1][1])} of previous</div>` : ''}</span></div>`).join('');
+
+  const pods = activePod ? T.pods.filter(p => p.id === activePod) : T.pods;
+  const weeks = Array.from({ length: 8 }, (_, w) => ({ cvs: pods.reduce((s, p) => s + p.weeks[w].cvs, 0), iv: pods.reduce((s, p) => s + p.weeks[w].interviews, 0) }));
+  const max = Math.max(...weeks.map(w => w.cvs));
+  $('#weeks').innerHTML = weeks.map((w, i) => `<div class="wk" title="CVs ${w.cvs}, interviews ${w.iv}"><div class="bars"><span style="height:${w.cvs / max * 100}%;background:var(--teal)"></span><span style="height:${w.iv / max * 100}%;background:var(--marigold)"></span></div>W${i + 1}</div>`).join('');
+}
+
+let typeFilter = '';
+function renderRecruiters() {
+  const rs = T.recruiters.filter(r => !typeFilter || r.type === typeFilter).sort((a, b) => (b.gp / (b.target || 80000)) - (a.gp / (a.target || 80000)));
+  $('#rec-table').innerHTML = `<thead><tr><th>Recruiter</th><th>Pod</th><th class="num">CVs</th><th class="num">Interviews (sch / done)</th><th class="num">Offers</th><th class="num">Joiners</th><th class="num">GP</th><th class="num">Target</th><th>Status</th></tr></thead><tbody>` +
+    rs.map(r => {
+      const perm = r.type === 'Perm';
+      const a = perm ? r.gp / r.target : r.joiners / r.targetJoiners;
+      const st = a >= pace ? ['ok', 'On pace'] : a >= pace * 0.6 ? ['mid', 'Behind'] : ['bad', 'At risk'];
+      return `<tr><td data-n="${r.name}">${r.name}</td><td>${r.podName}</td><td class="num">${r.cvs}</td><td class="num">${r.scheduled} / ${r.attended}</td><td class="num">${r.offers}</td><td class="num">${r.joiners}</td><td class="num">${D.lakh(r.gp)}</td><td class="num">${perm ? D.lakh(r.target) : r.targetJoiners + ' joiners'}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+    }).join('') + '</tbody>';
+  document.querySelectorAll('#rec-table td[data-n]').forEach(td => td.onclick = () => { $('#m-rec').value = td.dataset.n; renderMails(); goTab('mails'); });
+}
+document.querySelectorAll('#type-seg button').forEach(b => b.onclick = () => { document.querySelectorAll('#type-seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); typeFilter = b.dataset.t; renderRecruiters(); });
+
+function renderQuarter() {
+  const max = Math.max(...T.pods.map(p => Math.max(totals[p.id].octGP, totals[p.id].gp, p.target || 0)));
+  $('#qbars').innerHTML = T.pods.map(p => {
+    const t = totals[p.id];
+    return `<div class="qrow"><b>${p.name}</b><div>
+      <div class="b" style="width:${t.octGP / max * 100}%;background:var(--ink-3)" title="October"></div>
+      <div class="b" style="width:${t.gp / max * 100}%;background:var(--teal)" title="November to date"></div>
+      <div class="b" style="width:0%;background:var(--mist)" title="December"></div>
+      <span style="font-size:12.5px;color:var(--ink-2)">October ${D.lakh(t.octGP)}, November to date ${D.lakh(t.gp)}${p.target ? ', monthly target ' + D.lakh(p.target) : ''}</span></div></div>`;
+  }).join('') + `<p class="hint" style="margin:0">Grey is October, teal is November to date. December starts on the 1st.</p>`;
+  const b = T.bulk;
+  $('#bulk').innerHTML = `<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">Active joiners</div><div class="v">${b.activeJoiners}</div></div><div class="stat"><div class="k">Count toward target</div><div class="v">${Math.floor(b.activeJoiners / 3)}</div></div></div>
+    <p style="margin:0 0 8px">Every 3 active joiners count as 1 for the target and for incentives. GP is a flat ${D.inr(b.flatGP)} per joiner per month, so ${D.inr(b.activeJoiners * b.flatGP)} this month.</p>
+    <p class="hint" style="margin:0">Handled by ${b.handlers.join(' and ')}. ${b.account} is a fictional client.</p>`;
+}
+
+function renderIncentives() {
+  const rs = [...T.recruiters].map(r => ({ ...r, inc: r.type === 'Perm' ? T.permIncentive(r.gp, r.target) : T.staffingIncentive(r) })).sort((a, b) => b.inc - a.inc);
+  $('#inc-table').innerHTML = `<thead><tr><th>Recruiter</th><th>Pod</th><th>Rule</th><th class="num">Achievement</th><th class="num">Incentive</th></tr></thead><tbody>` + rs.map(r => {
+    const perm = r.type === 'Perm';
+    const ach = perm ? D.pct(r.gp / r.target) + ' of GP' : r.joiners + ' joiners, ' + D.lakh(r.joiners ? r.gp / r.joiners : 0) + ' avg';
+    const rule = perm ? (r.gp / r.target >= 1 ? '6% of GP plus ₹5K' : r.gp / r.target >= 0.7 ? '4% of GP' : 'Below 70%') : (T.staffingQualifies(r) ? '₹1,500 per joiner' : 'Not qualified yet');
+    return `<tr><td>${r.name}</td><td>${r.podName}</td><td>${rule}</td><td class="num">${ach}</td><td class="num"><b>${D.inr(r.inc)}</b></td></tr>`;
+  }).join('') + `</tbody>`;
+}
+function calc() {
+  const t = +$('#c-target').value, g = +$('#c-gp').value, a = +$('#c-add').value;
+  const now = T.permIncentive(g, t), next = T.permIncentive(g + a, t);
+  $('#c-out').textContent = D.inr(next) + (next > now ? ` (+${D.inr(next - now)})` : '');
+  $('#c-note').textContent = `Right now: ${D.inr(now)} at ${D.pct(g / t)} of target. After one more placement: ${D.pct((g + a) / t)} of target.`;
+}
+['#c-target', '#c-gp', '#c-add'].forEach(s => $(s).oninput = calc);
+
+function renderMails() {
+  const r = T.recruiters.find(x => x.name === $('#m-rec').value);
+  const perm = r.type === 'Perm';
+  const proj = perm ? r.gp / T.DAY * T.MONTH_DAYS : Math.round(r.joiners / T.DAY * T.MONTH_DAYS);
+  $('#mail-rec').innerHTML = `<div class="mail"><div class="mh"><span>To: <b>${r.name}</b></span><span>Subject: <b>Your week: ${r.cvs} CVs, ${r.attended} interviews, ${perm ? D.lakh(r.gp) + ' GP' : r.joiners + ' joiners'}</b></span><span>Attachment: weekly-scorecard.pdf</span></div>
+    <div class="mb"><p>Hi ${r.name.split(' ')[0]},</p><p>Here's your month so far (day ${T.DAY} of ${T.MONTH_DAYS}):</p>
+    <table><tbody><tr><td>CVs shared</td><td class="num">${r.cvs}</td></tr><tr><td>Interviews scheduled / done</td><td class="num">${r.scheduled} / ${r.attended}</td></tr><tr><td>${perm ? 'GP vs target' : 'Joiners vs target'}</td><td class="num"><b>${perm ? D.lakh(r.gp) + ' / ' + D.lakh(r.target) : r.joiners + ' / ' + r.targetJoiners}</b></td></tr><tr><td>Gap</td><td class="num">${perm ? D.lakh(Math.max(0, r.target - r.gp)) : Math.max(0, r.targetJoiners - r.joiners) + ' joiners'}</td></tr><tr><td>Projection at this pace</td><td class="num">${perm ? D.lakh(proj) : proj + ' joiners'}</td></tr></tbody></table>
+    <p style="margin-top:10px">${(perm ? proj >= r.target : proj >= r.targetJoiners) ? 'You\'re on track to hit target. Keep it going.' : 'You\'re behind target at this pace. Moving your scheduled interviews to done is the quickest way to close the gap.'}</p></div></div>`;
+  const p = T.pods.find(x => x.id === $('#m-pod').value), t = totals[p.id];
+  $('#mail-lead').innerHTML = `<div class="mail"><div class="mh"><span>To: <b>${p.lead}</b></span><span>Cc: Business head</span><span>Subject: <b>${p.name} pod, weekly metrics</b></span></div><div class="mb">
+    <p>Team: ${t.cvs} CVs, ${t.scheduled} interviews scheduled, ${t.attended} done, ${t.offers} offers, ${t.joiners} joiners.</p>
+    <p>${p.type === 'Perm' ? `GP ${D.lakh(t.gp)} of ${D.lakh(p.target)} (${D.pct(t.gp / p.target)}). Pace today is ${D.pct(pace)}.` : `${t.joiners + t.bulkCounted} of ${p.targetJoiners} joiners, including ${t.bulkCounted} from the bulk account.`}</p>
+    <p>Needs attention: ${t.recruiters.filter(r => (r.type === 'Perm' ? r.gp / r.target : r.joiners / r.targetJoiners) < pace * 0.6).map(r => r.name).join(', ') || 'no one this week'}.</p></div></div>`;
+}
+$('#m-rec').innerHTML = T.pods.map(p => `<optgroup label="${p.name}">${T.recruiters.filter(r => r.pod === p.id).map(r => `<option>${r.name}</option>`).join('')}</optgroup>`).join('');
+$('#m-pod').innerHTML = T.pods.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+$('#m-rec').onchange = renderMails; $('#m-pod').onchange = renderMails;
+
+renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); calc(); renderMails();
+</script>
+</body>
+</html>

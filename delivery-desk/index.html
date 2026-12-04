@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery Desk: intern calling CRM (demo)</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; }
+  .tile h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .tile .role { font-size: 12.5px; color: var(--ink-3); margin-bottom: 10px; }
+  .tile .m { display: grid; grid-template-columns: 84px 1fr 62px; gap: 8px; align-items: center; font-size: 13px; margin: 5px 0; }
+  .tile .m .num { text-align: right; }
+  .tile .meter > span.hit { background: var(--teal); } .tile .meter > span.mid { background: var(--marigold); } .tile .meter > span.low { background: var(--brick); }
+  .tile .foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); gap: 6px; flex-wrap: wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .deal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .bucket { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 10px; font-size: 13px; background: #fff; }
+  .bucket b { display: block; font-family: var(--display); font-size: 26px; line-height: 1.1; }
+  .bucket.pop b { color: var(--teal); }
+  .pipeline-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; margin: 14px 0; }
+  .pipeline-steps div { padding: 10px 12px; border-right: 1px solid var(--line); font-size: 13px; color: var(--ink-3); background: #fff; }
+  .pipeline-steps div:last-child { border-right: 0; }
+  .pipeline-steps div.done { color: var(--ink); background: var(--teal-soft); }
+  .pipeline-steps b { display: block; font-size: 18px; font-family: var(--display); }
+  @media (max-width: 640px) { .pipeline-steps { grid-template-columns: 1fr 1fr; } }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--teal); font-weight: 600; }
+  .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #1DA37A; animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+  .dnp-box { display: none; background: var(--marigold-soft); border-radius: var(--r-sm); padding: 10px 12px; font-size: 13.5px; margin-top: 10px; }
+  .dnp-box.show { display: block; }
+  .rowbtn { font-size: 13px; padding: 4px 10px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <a class="back" href="../index.html">← Back to portfolio</a>
+      <h1>Delivery Desk</h1>
+      <p class="sub">Calling CRM for a team of interns who phone college placement officers about employer campaigns. It assigns leads automatically and tracks every dial, and it checks that each unanswered call got a follow-up email.</p>
+    </div>
+    <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Delivery Desk views">
+    <button role="tab" aria-selected="true" data-view="today">Today</button>
+    <button role="tab" aria-selected="false" data-view="leads">Assign leads</button>
+    <button role="tab" aria-selected="false" data-view="log">Log a call</button>
+    <button role="tab" aria-selected="false" data-view="campaigns">Campaigns and spend</button>
+    <button role="tab" aria-selected="false" data-view="team">Team</button>
+  </nav>
+
+  <section class="view active" id="v-today">
+    <div class="stats" id="today-stats"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Interns against daily targets</h2><p class="hint">Daily targets are 250 dials (every attempt counts) and 60 unique connects (each placement officer counts once). Follow-ups are emails sent after a call that didn't connect.</p></div>
+        <div class="seg" id="sort-seg"><button aria-pressed="true" data-s="dials">Sort by dials</button><button aria-pressed="false" data-s="connected">By connects</button><button aria-pressed="false" data-s="gap">By follow-up gap</button></div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-leads">
+    <div class="panel">
+      <h2>Upload and assign leads</h2>
+      <p class="hint">Uploads must match the fixed template (college, state, city, designation, name, email, mobile, plus 3 alternate numbers). A college can appear more than once. A row counts as a duplicate only if both its number and its email have been used before. If just one of them is a repeat, the row is kept and only that field is cleared.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="upload">Upload a sample file of 640 rows</button>
+        <span class="hint" style="margin:0" id="upload-note">No file uploaded yet.</span>
+      </div>
+      <div class="pipeline-steps" id="steps">
+        <div>Rows uploaded<b>–</b></div><div>Template check<b>–</b></div><div>Duplicates removed<b>–</b></div><div>Fields cleared<b>–</b></div>
+      </div>
+      <h2 style="font-size:16px">Who gets leads today</h2>
+      <p class="hint">Round robin across the selected interns, up to 100 each.</p>
+      <div class="chips" id="pick"></div>
+      <div style="margin-top:14px"><button class="btn" id="assign" disabled>Assign leads</button></div>
+      <div class="deal" id="deal"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-log">
+    <div class="grid g-main">
+      <div class="panel">
+        <h2>Log a call</h2>
+        <p class="hint">Interns see this view. Every dial is logged against a campaign.</p>
+        <form id="log-form">
+          <div class="form-grid">
+            <label class="field">Intern <select id="l-intern"></select></label>
+            <label class="field">Campaign <select id="l-camp"></select></label>
+            <label class="field">College <input id="l-college" value="Westbrook Institute of Technology"></label>
+            <label class="field">Outcome
+              <select id="l-out"><option value="connected">Connected</option><option value="dnp">Did not pick up</option><option value="callback">Asked for a callback</option><option value="wrong">Wrong number</option></select></label>
+          </div>
+          <div class="dnp-box" id="dnp-box">The call didn't connect, so email the placement officer from your own Gmail. The CRM matches the sent email to this call, and the call counts as followed up once it finds it.
+            <label style="display:block;margin-top:6px"><input type="checkbox" id="l-sent"> I've sent the follow-up email</label></div>
+          <label class="field" style="margin-top:10px">Updated alternate number (optional) <input id="l-alt" placeholder="+91"></label>
+          <div style="margin-top:12px"><button class="btn" type="submit">Log call</button></div>
+        </form>
+      </div>
+      <div class="panel"><h2>Recent calls</h2><p class="hint">Calls logged in this session.</p><div id="recent"><p class="hint">No calls logged yet. Use the form to log one.</p></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-campaigns">
+    <div class="grid g-2">
+      <div class="panel"><h2>Campaign registrations</h2><p class="hint">A student counts as registered once they've filled in their details, not when they first log in, because automatic logins would inflate the count.</p><div class="table-wrap"><table id="camp-table"></table></div></div>
+      <div class="panel"><h2>Promotion spend, November</h2><p class="hint">Only associates can enter spend. Rates exclude GST.</p><div id="spend"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-team">
+    <div class="panel">
+      <div class="panel-head"><div><h2>Team</h2><p class="hint">Interns stay 2 to 3 months, so the team lead adds and removes them here without ops having to step in.</p></div></div>
+      <form id="add-form" class="form-grid" style="margin-bottom:14px">
+        <label class="field">Name <input id="a-name" required placeholder="New intern's name"></label>
+        <label class="field">Role <select id="a-role"><option>Campaign Delivery intern</option><option>Business Development intern</option><option>Marketing Operations intern</option></select></label>
+        <label class="field">End date <input id="a-end" type="date" value="2027-02-20"></label>
+        <button class="btn" type="submit">Add intern</button>
+      </form>
+      <div class="table-wrap"><table id="team-table"></table></div>
+    </div>
+  </section>
+
+  <p class="footer-note">This is a portfolio recreation with fictional data. The production version is a Google Apps Script web app. It assigns leads round robin, checks interns' sent mail to confirm follow-ups, and pushes student segments to the email platform through its API.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const D = Demo, X = D.delivery;
+const $ = s => document.querySelector(s);
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); };
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + b.dataset.view));
+}));
+X.interns.forEach(i => { i.end = '2027-0' + D.randInt(1, 2) + '-' + String(D.randInt(10, 28)); });
+const campName = id => X.campaigns.find(c => c.id === id).name;
+let sortKey = 'dials';
+
+function meterCls(v, t) { return v >= t ? 'hit' : v >= t * 0.7 ? 'mid' : 'low'; }
+function renderToday() {
+  const s = k => X.interns.reduce((a, i) => a + i[k], 0);
+  const gap = s('dnpUniqueTPOs') - s('followUps');
+  $('#today-stats').innerHTML = [
+    ['Dials', s('dials').toLocaleString('en-IN'), 'target ' + (X.interns.length * X.DIAL_TARGET).toLocaleString('en-IN')],
+    ['Unique connects', s('connected'), D.pct(s('connected') / s('dials')) + ' connect rate'],
+    ['Registrations driven', s('regs'), 'from today\'s calls'],
+    ['Follow-ups pending', gap, s('followUps') + ' of ' + s('dnpUniqueTPOs') + ' sent', gap > 40 ? 'down' : ''],
+    ['Interns at both targets', X.interns.filter(i => i.dials >= X.DIAL_TARGET && i.connected >= X.CONNECT_TARGET).length + ' / ' + X.interns.length, ''],
+  ].map(([k, v, d, c]) => `<div class="stat"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div><div class="d">${d}</div></div>`).join('');
+  const list = [...X.interns].sort((a, b) => sortKey === 'gap' ? (b.dnpUniqueTPOs - b.followUps) - (a.dnpUniqueTPOs - a.followUps) : b[sortKey] - a[sortKey]);
+  $('#tiles').innerHTML = list.map(i => {
+    const g = i.dnpUniqueTPOs - i.followUps;
+    return `<div class="tile"><h3>${i.name}</h3><div class="role">${i.role}, ${campName(i.campaign).split(' ').slice(0, 2).join(' ')}</div>
+      <div class="m"><span>Dials</span><div class="meter"><span class="${meterCls(i.dials, X.DIAL_TARGET)}" style="width:${Math.min(100, i.dials / X.DIAL_TARGET * 100)}%"></span></div><span class="num">${i.dials}/${X.DIAL_TARGET}</span></div>
+      <div class="m"><span>Connects</span><div class="meter"><span class="${meterCls(i.connected, X.CONNECT_TARGET)}" style="width:${Math.min(100, i.connected / X.CONNECT_TARGET * 100)}%"></span></div><span class="num">${i.connected}/${X.CONNECT_TARGET}</span></div>
+      <div class="foot"><span>${i.regs} registrations</span><span>${g > 0 ? `<span class="pill ${g > 8 ? 'bad' : 'mid'}">${g} follow-ups pending</span>` : '<span class="pill ok">Follow-ups done</span>'}</span></div></div>`;
+  }).join('');
+}
+document.querySelectorAll('#sort-seg button').forEach(b => b.onclick = () => { document.querySelectorAll('#sort-seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); sortKey = b.dataset.s; renderToday(); });
+
+// ---- lead upload + round robin ----
+let cleanLeads = 0;
+const selected = new Set(X.interns.slice(0, 6).map(i => i.name));
+function renderPick() {
+  $('#pick').innerHTML = X.interns.map(i => `<button class="chip" aria-pressed="${selected.has(i.name)}" data-n="${i.name}">${i.name}</button>`).join('');
+  document.querySelectorAll('#pick .chip').forEach(c => c.onclick = () => { selected.has(c.dataset.n) ? selected.delete(c.dataset.n) : selected.add(c.dataset.n); renderPick(); });
+  $('#assign').disabled = !cleanLeads || !selected.size;
+}
+$('#upload').onclick = () => {
+  // synthesise rows, then apply the real dedupe rule
+  const phones = new Set(), emails = new Set();
+  let rows = 640, badTemplate = 0, dupes = 0, cleared = 0, kept = 0;
+  for (let k = 0; k < rows; k++) {
+    if (D.rng() < 0.02) { badTemplate++; continue; }
+    const ph = 'p' + D.randInt(1, 520), em = 'e' + D.randInt(1, 560);
+    const pUsed = phones.has(ph), eUsed = emails.has(em);
+    if (pUsed && eUsed) { dupes++; continue; }
+    if (pUsed || eUsed) cleared++;
+    phones.add(ph); emails.add(em); kept++;
+  }
+  cleanLeads = kept;
+  const st = $('#steps').children;
+  [[rows, 'Rows uploaded'], [rows - badTemplate + ' pass', 'Template check'], [dupes, 'Duplicates removed'], [cleared, 'Fields cleared']]
+    .forEach(([v, k], i) => setTimeout(() => { st[i].innerHTML = `${k}<b>${v}</b>`; st[i].classList.add('done'); }, i * 280));
+  $('#upload-note').textContent = `${kept} clean leads ready to assign. ${badTemplate} rows didn't match the template, so they were sent back for fixing.`;
+  $('#deal').innerHTML = ''; renderPick();
+};
+$('#assign').onclick = () => {
+  const names = [...selected], counts = Object.fromEntries(names.map(n => [n, 0]));
+  let left = cleanLeads, idx = 0;
+  while (left > 0 && names.some(n => counts[n] < X.LEADS_PER_DAY)) {
+    const n = names[idx % names.length];
+    if (counts[n] < X.LEADS_PER_DAY) { counts[n]++; left--; }
+    idx++;
+  }
+  $('#deal').innerHTML = names.map(n => `<div class="bucket" data-n="${n}"><b>0</b>${n}</div>`).join('') + `<div class="bucket"><b>${left}</b>left in the pool for tomorrow</div>`;
+  // animate the deal
+  const buckets = [...document.querySelectorAll('#deal .bucket[data-n]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const steps = reduce ? 1 : 24;
+  for (let s = 1; s <= steps; s++) setTimeout(() => buckets.forEach(b => { b.querySelector('b').textContent = Math.round(counts[b.dataset.n] * s / steps); if (s === steps) b.classList.add('pop'); }), s * 40);
+  cleanLeads = left; $('#assign').disabled = true;
+  toast(`Assigned ${Object.values(counts).reduce((a, b) => a + b, 0)} leads to ${names.length} interns.`);
+};
+
+// ---- call logging ----
+$('#l-intern').innerHTML = X.interns.map(i => `<option>${i.name}</option>`).join('');
+$('#l-camp').innerHTML = X.campaigns.filter(c => c.live).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+$('#l-out').onchange = () => $('#dnp-box').classList.toggle('show', $('#l-out').value === 'dnp');
+const recent = [];
+$('#log-form').onsubmit = e => {
+  e.preventDefault();
+  const it = X.interns.find(i => i.name === $('#l-intern').value), out = $('#l-out').value;
+  it.dials++;
+  if (out === 'connected') it.connected++;
+  if (out === 'dnp') { it.dnp++; it.dnpUniqueTPOs++; if ($('#l-sent').checked) it.followUps++; }
+  recent.unshift({ who: it.name, college: $('#l-college').value, out, camp: campName($('#l-camp').value), alt: $('#l-alt').value, sent: $('#l-sent').checked });
+  $('#recent').innerHTML = recent.slice(0, 8).map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--mist);font-size:14px"><b>${r.who}</b> called ${r.college}<br><span style="color:var(--ink-3);font-size:12.5px">${r.camp}</span> <span class="pill ${r.out === 'connected' ? 'ok' : r.out === 'dnp' ? (r.sent ? 'mid' : 'bad') : 'neutral'}">${{ connected: 'Connected', dnp: r.sent ? 'No answer, follow-up sent' : 'No answer, follow-up pending', callback: 'Callback', wrong: 'Wrong number' }[r.out]}</span>${r.alt ? ' <span class="pill neutral">Alternate number updated</span>' : ''}</div>`).join('');
+  $('#l-sent').checked = false; $('#l-alt').value = '';
+  renderToday(); toast('Call logged. ' + it.name + ' is on ' + it.dials + ' dials today.');
+};
+
+// ---- campaigns + spend ----
+function renderCampaigns() {
+  $('#camp-table').innerHTML = '<thead><tr><th>Campaign</th><th>Status</th><th class="num">Registrations</th><th class="num">Interns on it</th></tr></thead><tbody>' +
+    X.campaigns.map(c => `<tr><td>${c.name}</td><td>${c.live ? '<span class="live">Live</span>' : '<span class="pill neutral">Closed</span>'}</td><td class="num"><b>${c.regs.toLocaleString('en-IN')}</b></td><td class="num">${X.interns.filter(i => i.campaign === c.id).length}</td></tr>`).join('') + '</tbody>';
+  const sp = X.spend, em = sp.emailsSent * sp.emailRate, wa = sp.waDelivered * sp.waRate, regs = X.campaigns.reduce((a, c) => a + c.regs, 0);
+  $('#spend').innerHTML = `<table><tbody>
+    <tr><td>Email<br><span style="color:var(--ink-3);font-size:12.5px">${sp.emailsSent.toLocaleString('en-IN')} sent at ₹0.01 each</span></td><td class="num"><b>${D.inr(em)}</b></td></tr>
+    <tr><td>WhatsApp<br><span style="color:var(--ink-3);font-size:12.5px">${sp.waDelivered.toLocaleString('en-IN')} delivered at ₹0.86 each</span></td><td class="num"><b>${D.inr(wa)}</b></td></tr>
+    <tr><td><b>Total</b></td><td class="num"><b>${D.inr(em + wa)}</b></td></tr>
+    <tr><td>Cost per registration</td><td class="num">${'₹' + ((em + wa) / regs).toFixed(2)}</td></tr></tbody></table>`;
+}
+
+// ---- team ----
+function renderTeam() {
+  $('#team-table').innerHTML = '<thead><tr><th>Intern</th><th>Role</th><th>Campaign</th><th>End date</th><th></th></tr></thead><tbody>' +
+    X.interns.map((i, k) => `<tr><td>${i.name}</td><td>${i.role}</td><td>${campName(i.campaign)}</td><td>${i.end}</td><td><button class="btn ghost rowbtn" data-k="${k}">Remove ${i.name.split(' ')[0]}</button></td></tr>`).join('') + '</tbody>';
+  document.querySelectorAll('#team-table button').forEach(b => b.onclick = () => { const [r] = X.interns.splice(+b.dataset.k, 1); selected.delete(r.name); refresh(); toast(`${r.name} removed. Their unworked leads go back to the pool.`); });
+}
+$('#add-form').onsubmit = e => {
+  e.preventDefault();
+  const n = $('#a-name').value.trim();
+  X.interns.push({ name: n, role: $('#a-role').value, campaign: 'harbor', dials: 0, connected: 0, dnp: 0, dnpUniqueTPOs: 0, followUps: 0, regs: 0, end: $('#a-end').value });
+  $('#a-name').value = ''; refresh(); toast(`${n} added. They'll get leads in tomorrow's round robin.`);
+};
+function refresh() { renderToday(); renderPick(); renderTeam(); renderCampaigns(); $('#l-intern').innerHTML = X.interns.map(i => `<option>${i.name}</option>`).join(''); }
+refresh();
+</script>
+</body>
+</html>

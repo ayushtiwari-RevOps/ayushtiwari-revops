@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue Arena: sales and account management leaderboard (demo)</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<style>
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .lanes { display: grid; gap: 2px; }
+  .lane {
+    display: grid; grid-template-columns: 34px minmax(150px, 1.1fr) minmax(180px, 2.2fr) 92px 64px 92px 84px;
+    gap: 12px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--mist);
+  }
+  .lane.head { border-bottom: 1.5px solid var(--ink); font-size: 12.5px; color: var(--ink-2); font-weight: 600; padding-top: 0; }
+  .lane .rank { font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--ink-3); text-align: center; }
+  .lane:nth-child(2) .rank, .lane:nth-child(3) .rank, .lane:nth-child(4) .rank { color: var(--marigold); }
+  .lane .who b { display: block; font-weight: 600; }
+  .lane .who span { font-size: 12.5px; color: var(--ink-3); }
+  .track { position: relative; height: 22px; background: repeating-linear-gradient(90deg, var(--mist) 0 1px, transparent 1px 20%); background-color: #F1F5F1; border-radius: 6px; }
+  .track .fill { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 4px; background: var(--teal); transition: width .5s ease; }
+  .track .fill.behind { background: #6FA7A2; }
+  .track .fill.low { background: var(--brick); }
+  .track .pace { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--marigold); }
+  .track .goal { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--ink); left: calc(100% / 1.5); }
+  .lane .num { text-align: right; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 0; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+  @media (max-width: 860px) {
+    .lane { grid-template-columns: 28px 1fr 82px 60px; }
+    .lane .c-track, .lane .c-gap, .lane .c-inc { display: none; }
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  .calc-line { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .post { border-left: 3px solid var(--teal); padding: 10px 14px; background: #fff; border-radius: 0 var(--r-md) var(--r-md) 0; margin-bottom: 12px; font-size: 14px; }
+  .post .when { font-size: 12.5px; color: var(--ink-3); }
+  .post pre { font-family: var(--body); white-space: pre-wrap; margin: 6px 0 0; }
+  .rule { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--mist); }
+  .flagrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--mist); }
+  .flagrow button { font-size: 13px; padding: 4px 10px; }
+  .cyc { display: inline-flex; gap: 3px; }
+  .cyc span { width: 22px; height: 8px; border-radius: 2px; background: var(--teal-soft); }
+  .cyc span.low { background: var(--brick); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <a class="back" href="../index.html">← Back to portfolio</a>
+      <h1>Revenue Arena</h1>
+      <p class="sub">Live revenue leaderboard for an SMB sales and account management floor. It replaced six team leads' manual Google Sheets with automatic payment sync from the CRM.</p>
+    </div>
+    <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Revenue Arena views">
+    <button role="tab" aria-selected="true" data-view="board">Sales leaderboard</button>
+    <button role="tab" aria-selected="false" data-view="am">Account management</button>
+    <button role="tab" aria-selected="false" data-view="tl">Team leads</button>
+    <button role="tab" aria-selected="false" data-view="activity">Floor activity</button>
+    <button role="tab" aria-selected="false" data-view="payments">Payments</button>
+    <button role="tab" aria-selected="false" data-view="auto">Automations</button>
+  </nav>
+
+  <!-- SALES LEADERBOARD -->
+  <section class="view active" id="v-board">
+    <div class="stats" id="board-stats"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Who's winning this cycle</h2>
+          <p class="hint">Sales targets reset every 15 days. All revenue is GST-exclusive (payment ÷ 1.18). The incentive column uses illustrative slabs.</p>
+        </div>
+        <div class="controls">
+          <label class="field">Cycle <select id="cycle-sel"></select></label>
+          <label class="field">Team <select id="team-sel"></select></label>
+        </div>
+      </div>
+      <div class="lanes" id="lanes"></div>
+      <div class="legend">
+        <span><i style="background:var(--teal)"></i>Ahead of pace</span>
+        <span><i style="background:#6FA7A2"></i>Behind pace</span>
+        <span><i style="background:var(--brick)"></i>Below 60% of pace</span>
+        <span><i style="background:var(--marigold);width:3px"></i>Where they should be today</span>
+        <span><i style="border-left:2px dashed var(--ink);width:3px;border-radius:0"></i>100% of target</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- AM -->
+  <section class="view" id="v-am">
+    <div class="stats" id="am-stats"></div>
+    <div class="panel">
+      <h2>Account managers, November</h2>
+      <p class="hint">Account management runs on monthly cycles, and each account manager has a personal target that's updated daily. The projection uses today's daily run rate.</p>
+      <div class="table-wrap"><table id="am-table"></table></div>
+    </div>
+  </section>
+
+  <!-- TL -->
+  <section class="view" id="v-tl">
+    <div class="grid g-2">
+      <div class="panel"><h2>Sales team leads, current cycle</h2><p class="hint">Team target is the sum of rep targets for the cycle.</p><div class="table-wrap"><table id="tl-sales"></table></div></div>
+      <div class="panel"><h2>Account management team leads, November</h2><p class="hint">Monthly targets.</p><div class="table-wrap"><table id="tl-am"></table></div></div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY -->
+  <section class="view" id="v-activity">
+    <div class="stats" id="act-stats"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Today on the floor</h2><p class="hint">Pulled from the dialler. A unique connected call counts each person reached once.</p></div>
+        <div class="seg" id="act-seg"><button aria-pressed="true" data-g="rep">By rep</button><button aria-pressed="false" data-g="tl">By team lead</button></div>
+      </div>
+      <div class="table-wrap"><table id="act-table"></table></div>
+    </div>
+  </section>
+
+  <!-- PAYMENTS -->
+  <section class="view" id="v-payments">
+    <div class="grid g-main">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Payments this cycle</h2><p class="hint">Most payments come in through the CRM sync. Team leads can log any the sync misses.</p></div>
+          <label class="field">Search <input id="pay-search" placeholder="Rep or client"></label>
+        </div>
+        <div class="table-wrap"><table id="pay-table"></table></div>
+      </div>
+      <div class="panel">
+        <h2>Log a missed payment</h2>
+        <p class="hint">Only team leads and managers see this form. The leaderboard updates as soon as you save.</p>
+        <form id="pay-form" class="form-grid">
+          <label class="field">Rep <select id="pf-rep" required></select></label>
+          <label class="field">Client <input id="pf-client" required placeholder="Client name"></label>
+          <label class="field">Amount received, incl. GST (₹) <input id="pf-amt" type="number" min="1000" step="1" required value="29499"></label>
+          <button class="btn" type="submit">Save payment</button>
+        </form>
+        <p class="calc-line" id="pf-calc"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTOMATIONS -->
+  <section class="view" id="v-auto">
+    <div class="grid g-2">
+      <div class="panel">
+        <h2>Scheduled team-chat posts</h2>
+        <p class="hint">The dashboard posts these to the sales team's chat space every working day, so no one has to compile them by hand.</p>
+        <div id="posts"></div>
+      </div>
+      <div class="panel">
+        <h2>Performance mails</h2>
+        <p class="hint">Rules run when a cycle closes. Only ops and managers can see this.</p>
+        <div class="rule"><span><b>Low performance</b>: the last completed cycle closed below 60%</span><span class="pill mid" id="lp-count"></span></div>
+        <div class="rule"><span><b>Performance improvement plan</b>: 2 of the last 3 completed cycles closed below 60% (HR in cc)</span><span class="pill bad" id="pip-count"></span></div>
+        <h2 style="margin-top:18px">Flagged reps</h2>
+        <div id="flags"></div>
+        <div id="mail-preview" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">This is a portfolio recreation with fictional data. The production version runs on Google Apps Script and Google Sheets, with a scheduled CRM API sync, role-based views and Google Chat webhooks.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const D = Demo, R = D.revenue;
+const $ = s => document.querySelector(s);
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); };
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + b.dataset.view));
+}));
+
+// recompute rep cycle totals from payments (so manual entries flow through)
+function recompute() {
+  R.salesReps.forEach(r => { R.cycles.forEach(c => r.byCycle[c.id] = 0); });
+  R.payments.forEach(p => { const r = R.salesReps.find(x => x.name === p.rep); if (r) r.byCycle[p.cycle] += p.ex; });
+}
+
+// selectors
+$('#cycle-sel').innerHTML = R.cycles.map((c, i) => `<option value="${c.id}">${c.label}${i === 0 ? ' (current)' : ''}</option>`).join('');
+$('#team-sel').innerHTML = '<option value="">All teams</option>' + R.salesTeams.map(t => `<option>${t.name}</option>`).join('');
+$('#cycle-sel').onchange = renderBoard; $('#team-sel').onchange = renderBoard;
+
+function statHTML(items) { return items.map(([k, v, d, cls]) => `<div class="stat"><div class="k">${k}</div><div class="v ${cls || ''}">${v}</div><div class="d">${d || ''}</div></div>`).join(''); }
+
+function renderBoard() {
+  const cyc = R.cycles.find(c => c.id === $('#cycle-sel').value);
+  const team = $('#team-sel').value;
+  const pace = cyc.elapsed / cyc.days;
+  const reps = R.salesReps.filter(r => !team || r.team === team)
+    .map(r => ({ ...r, rev: r.byCycle[cyc.id], ach: r.byCycle[cyc.id] / R.SALES_TARGET }))
+    .sort((a, b) => b.rev - a.rev);
+  const tot = reps.reduce((s, r) => s + r.rev, 0), tgt = reps.length * R.SALES_TARGET;
+  const pays = R.payments.filter(p => p.cycle === cyc.id && (!team || p.team === team)).length;
+  $('#board-stats').innerHTML = statHTML([
+    ['Revenue, ex-GST', D.lakh(tot), 'of ' + D.lakh(tgt) + ' target'],
+    ['Achievement', D.pct(tot / tgt), (tot / tgt >= pace ? 'ahead of' : 'behind') + ' the ' + D.pct(pace) + ' pace', tot / tgt >= pace ? 'up' : 'down'],
+    ['Gap to target', D.lakh(Math.max(0, tgt - tot)), cyc.elapsed < cyc.days ? (cyc.days - cyc.elapsed) + ' days left' : 'cycle closed'],
+    ['Payments', pays, 'this cycle'],
+    ['Reps at 100% or more', reps.filter(r => r.ach >= 1).length + ' / ' + reps.length, ''],
+  ]);
+  const scale = 1.5; // track spans 0–150%
+  $('#lanes').innerHTML = `<div class="lane head"><span>#</span><span>Rep</span><span class="c-track">Progress to target</span><span class="num">Revenue</span><span class="num">%</span><span class="num c-gap">Gap</span><span class="num c-inc">Incentive</span></div>` +
+    reps.map((r, i) => {
+      const rel = r.ach / pace;
+      const cls = rel >= 1 ? '' : rel >= 0.6 ? 'behind' : 'low';
+      return `<div class="lane">
+        <span class="rank">${i + 1}</span>
+        <span class="who"><b>${r.name}</b><span>${r.team}${r.isNew ? ', new joiner' : ''}</span></span>
+        <span class="c-track"><div class="track" role="img" aria-label="${D.pct(r.ach)} of target">
+          <div class="fill ${cls}" style="width:${Math.min(100, r.ach / scale * 100)}%"></div>
+          ${cyc.elapsed < cyc.days ? `<div class="pace" style="left:${pace / scale * 100}%"></div>` : ''}
+          <div class="goal"></div></div></span>
+        <span class="num">${D.lakh(r.rev)}</span>
+        <span class="num"><b>${D.pct(r.ach)}</b></span>
+        <span class="num c-gap">${r.ach >= 1 ? '<span class="up">Hit</span>' : D.lakh(R.SALES_TARGET - r.rev)}</span>
+        <span class="num c-inc">${D.inr(R.salesIncentive(r.rev, R.SALES_TARGET))}</span>
+      </div>`;
+    }).join('');
+}
+
+function renderAM() {
+  const rr = D.DAY / D.MONTH_DAYS;
+  const tot = R.monthAM(), tgt = R.monthTargetAM();
+  $('#am-stats').innerHTML = statHTML([
+    ['Revenue, ex-GST', D.lakh(tot), 'of ' + D.lakh(tgt)],
+    ['Achievement', D.pct(tot / tgt), 'pace ' + D.pct(rr), tot / tgt >= rr ? 'up' : 'down'],
+    ['Projected month end', D.lakh(tot / D.DAY * D.MONTH_DAYS), D.pct(tot / D.DAY * D.MONTH_DAYS / tgt) + ' of target'],
+    ['October close', D.lakh(R.amReps.reduce((s, r) => s + r.octRev, 0)), 'for comparison'],
+  ]);
+  const rows = [...R.amReps].sort((a, b) => b.rev / b.target - a.rev / a.target);
+  $('#am-table').innerHTML = `<thead><tr><th>Account manager</th><th>Team</th><th class="num">Target</th><th class="num">Achieved</th><th class="num">%</th><th class="num">Gap</th><th class="num">Projection</th><th>Status</th></tr></thead><tbody>` +
+    rows.map(r => {
+      const a = r.rev / r.target, proj = r.rev / D.DAY * D.MONTH_DAYS;
+      const st = proj >= r.target ? ['ok', 'On track'] : proj >= r.target * 0.8 ? ['mid', 'Needs push'] : ['bad', 'At risk'];
+      return `<tr><td>${r.name}</td><td>${r.team}</td><td class="num">${D.lakh(r.target)}</td><td class="num">${D.lakh(r.rev)}</td><td class="num"><b>${D.pct(a)}</b></td><td class="num">${D.lakh(Math.max(0, r.target - r.rev))}</td><td class="num">${D.lakh(proj)}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+function renderTL() {
+  const c = R.currentCycle;
+  $('#tl-sales').innerHTML = '<thead><tr><th>Team</th><th class="num">Target</th><th class="num">Achieved</th><th class="num">%</th><th class="num">Gap</th></tr></thead><tbody>' +
+    R.salesTeams.map(t => {
+      const rs = R.salesReps.filter(r => r.team === t.name);
+      const tg = rs.length * R.SALES_TARGET, ac = rs.reduce((s, r) => s + r.byCycle[c.id], 0);
+      return `<tr><td><b>${t.name}</b><br><span style="color:var(--ink-3);font-size:12.5px">${rs.length} reps</span></td><td class="num">${D.lakh(tg)}</td><td class="num">${D.lakh(ac)}</td><td class="num"><b>${D.pct(ac / tg)}</b><div class="meter" style="margin-top:4px"><span style="width:${Math.min(100, ac / tg * 100)}%"></span></div></td><td class="num">${D.lakh(Math.max(0, tg - ac))}</td></tr>`;
+    }).join('') + '</tbody>';
+  $('#tl-am').innerHTML = '<thead><tr><th>Team</th><th class="num">Target</th><th class="num">Achieved</th><th class="num">%</th><th class="num">Gap</th></tr></thead><tbody>' +
+    R.amTeams.map(t => {
+      const rs = R.amReps.filter(r => r.team === t.name);
+      const tg = rs.reduce((s, r) => s + r.target, 0), ac = rs.reduce((s, r) => s + r.rev, 0);
+      return `<tr><td><b>${t.name}</b><br><span style="color:var(--ink-3);font-size:12.5px">${rs.length} account managers</span></td><td class="num">${D.lakh(tg)}</td><td class="num">${D.lakh(ac)}</td><td class="num"><b>${D.pct(ac / tg)}</b><div class="meter" style="margin-top:4px"><span style="width:${Math.min(100, ac / tg * 100)}%"></span></div></td><td class="num">${D.lakh(Math.max(0, tg - ac))}</td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+const hm = m => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+function renderActivity(group = 'rep') {
+  const all = [...R.salesReps.map(r => ({ ...r, kind: 'Sales' })), ...R.amReps.map(r => ({ ...r, kind: 'Account management' }))];
+  const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
+  $('#act-stats').innerHTML = statHTML([
+    ['Dials', sum(all, 'dials').toLocaleString('en-IN'), all.length + ' people on the floor'],
+    ['Unique connected', sum(all, 'connected').toLocaleString('en-IN'), D.pct(sum(all, 'connected') / sum(all, 'dials')) + ' connect rate'],
+    ['Talk time', hm(sum(all, 'talkMin')), 'avg ' + hm(Math.round(sum(all, 'talkMin') / all.length)) + ' per person'],
+    ['New pipeline', sum(all, 'pipeline'), 'opportunities created today'],
+  ]);
+  let rows;
+  if (group === 'tl') {
+    const teams = [...R.salesTeams, ...R.amTeams];
+    rows = teams.map(t => { const rs = all.filter(r => r.team === t.name); return { name: t.name, kind: rs[0].kind, dials: sum(rs, 'dials'), connected: sum(rs, 'connected'), talkMin: sum(rs, 'talkMin'), pipeline: sum(rs, 'pipeline') }; });
+  } else rows = [...all].sort((a, b) => b.talkMin - a.talkMin);
+  $('#act-table').innerHTML = `<thead><tr><th>${group === 'tl' ? 'Team' : 'Person'}</th><th>Function</th><th class="num">Dials</th><th class="num">Unique connected</th><th class="num">Connect rate</th><th class="num">Talk time</th><th class="num">New pipeline</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.name}${group === 'rep' ? `<br><span style="color:var(--ink-3);font-size:12.5px">${r.team}</span>` : ''}</td><td>${r.kind}</td><td class="num">${r.dials}</td><td class="num">${r.connected}</td><td class="num">${D.pct(r.connected / r.dials)}</td><td class="num">${hm(r.talkMin)}</td><td class="num">${r.pipeline}</td></tr>`).join('') + '</tbody>';
+}
+document.querySelectorAll('#act-seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#act-seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderActivity(b.dataset.g);
+});
+
+function renderPayments() {
+  const q = $('#pay-search').value.trim().toLowerCase();
+  const list = R.payments.filter(p => p.cycle === R.currentCycle.id && (!q || (p.rep + p.client).toLowerCase().includes(q)))
+    .sort((a, b) => b.day - a.day || (b._new ? 1 : 0) - (a._new ? 1 : 0));
+  $('#pay-table').innerHTML = '<thead><tr><th>Date</th><th>Rep</th><th>Client</th><th class="num">Received (incl. GST)</th><th class="num">Counted (ex-GST)</th><th>Source</th></tr></thead><tbody>' +
+    (list.length ? list.map(p => `<tr${p._new ? ' style="background:var(--marigold-soft)"' : ''}><td>${p.date}</td><td>${p.rep}</td><td>${p.client}</td><td class="num">${D.inr(p.incl)}</td><td class="num"><b>${D.inr(p.ex)}</b></td><td><span class="pill ${p.source === 'CRM sync' ? 'neutral' : 'mid'}">${p.source}</span></td></tr>`).join('')
+      : '<tr><td colspan="6" style="color:var(--ink-3)">No payments match your search. Check the spelling, or clear the search to see every payment in this cycle.</td></tr>') + '</tbody>';
+}
+$('#pay-search').oninput = renderPayments;
+$('#pf-rep').innerHTML = R.salesReps.map(r => `<option>${r.name}</option>`).join('');
+const calc = () => { const v = +$('#pf-amt').value || 0; $('#pf-calc').textContent = `Counts as ${D.inr(D.exGST(v))} toward the target (${D.inr(v)} ÷ 1.18).`; };
+$('#pf-amt').oninput = calc; calc();
+$('#pay-form').onsubmit = e => {
+  e.preventDefault();
+  const rep = R.salesReps.find(r => r.name === $('#pf-rep').value), incl = +$('#pf-amt').value;
+  R.payments.push({ id: 'M' + Date.now(), rep: rep.name, team: rep.team, cycle: R.currentCycle.id, date: '20 Nov', day: 20, client: $('#pf-client').value, incl, ex: D.exGST(incl), source: 'Manual (TL)', _new: true });
+  recompute(); renderAll();
+  $('#pf-client').value = '';
+  toast(`Payment saved. ${rep.name} now has ${D.lakh(rep.byCycle[R.currentCycle.id])} this cycle.`);
+};
+
+function renderAuto() {
+  const c = R.currentCycle, all = [...R.salesReps, ...R.amReps];
+  const dials = all.reduce((s, r) => s + r.dials, 0), conn = all.reduce((s, r) => s + r.connected, 0);
+  const teamRev = R.salesTeams.map(t => { const rs = R.salesReps.filter(r => r.team === t.name); return `${t.name}: ${D.lakh(rs.reduce((s, r) => s + r.byCycle[c.id], 0))} (${D.pct(rs.reduce((s, r) => s + r.byCycle[c.id], 0) / (rs.length * R.SALES_TARGET))})`; }).join('\n');
+  const top = [...R.salesReps].sort((a, b) => b.byCycle[c.id] - a.byCycle[c.id]).slice(0, 3).map((r, i) => `${i + 1}. ${r.name}, ${D.lakh(r.byCycle[c.id])}`).join('\n');
+  $('#posts').innerHTML = `
+    <div class="post"><div class="when">Every day at 1:00 PM</div><b>Phone metrics at half-day</b><pre>${dials.toLocaleString('en-IN')} dials, ${conn} unique connects (${D.pct(conn / dials)}).\nLowest talk time so far gets a nudge from their team lead.</pre></div>
+    <div class="post" style="border-color:var(--marigold)"><div class="when">Every day at 3:00 PM</div><b>Pipeline check</b><pre>${all.reduce((s, r) => s + r.pipeline, 0)} new opportunities today across ${R.salesTeams.length + R.amTeams.length} teams.</pre></div>
+    <div class="post" style="border-color:var(--ink)"><div class="when">Every day at 4:00 PM. Rep names are added on alternate days.</div><b>Revenue, cycle ${c.label}</b><pre>${teamRev}\n\nTop 3:\n${top}</pre></div>`;
+
+  const completed = R.cycles.slice(1); // last 3 completed
+  const flagged = R.salesReps.filter(r => !r.isNew).map(r => {
+    const lows = completed.map(cc => r.byCycle[cc.id] / R.SALES_TARGET < 0.6);
+    return { r, lows, lp: lows[0], pip: lows.filter(Boolean).length >= 2 };
+  }).filter(x => x.lp || x.pip);
+  $('#lp-count').textContent = flagged.filter(x => x.lp && !x.pip).length + ' reps';
+  $('#pip-count').textContent = flagged.filter(x => x.pip).length + ' reps';
+  $('#flags').innerHTML = flagged.length ? flagged.map((x, i) => `<div class="flagrow">
+      <span><b>${x.r.name}</b> <span style="color:var(--ink-3);font-size:12.5px">${x.r.team}</span><br>
+      <span class="cyc" title="Last three completed cycles, newest first">${x.lows.map(l => `<span class="${l ? 'low' : ''}"></span>`).join('')}</span></span>
+      <span><span class="pill ${x.pip ? 'bad' : 'mid'}">${x.pip ? 'PIP' : 'Low performance'}</span> <button class="btn ghost" data-i="${i}">Preview mail</button></span></div>`).join('')
+    : '<p class="hint">No one is flagged this cycle.</p>';
+  document.querySelectorAll('#flags button').forEach(b => b.onclick = () => {
+    const x = flagged[+b.dataset.i], last = completed.map(cc => `${cc.label}: ${D.pct(x.r.byCycle[cc.id] / R.SALES_TARGET)}`).join(', ');
+    $('#mail-preview').innerHTML = `<div class="mail"><div class="mh"><span>To: <b>${x.r.name}</b></span><span>Cc: ${x.r.tl}${x.pip ? ', HR partner, Sales head' : ''}</span><span>Subject: <b>${x.pip ? 'Performance improvement plan' : 'Checking in on last cycle'}: ${x.r.name}</b></span></div>
+      <div class="mb"><p>Hi ${x.r.name.split(' ')[0]},</p><p>Your achievement over the last three cycles was ${last}. ${x.pip ? 'Because two of these closed below 60%, we\'re starting a 30-day improvement plan. Your team lead will set up time this week to agree on weekly goals.' : 'The last cycle closed below 60%. Let\'s look at your pipeline together this week so this cycle ends stronger.'}</p><p>Your team lead</p></div></div>`;
+  });
+}
+
+function renderAll() { renderBoard(); renderAM(); renderTL(); renderActivity(document.querySelector('#act-seg [aria-pressed="true"]').dataset.g); renderPayments(); renderAuto(); }
+recompute(); renderAll();
+</script>
+</body>
+</html>
