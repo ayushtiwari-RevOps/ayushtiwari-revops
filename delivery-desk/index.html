@@ -8,24 +8,24 @@
 <style>
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; }
-  .tile h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .tile h3 { margin: 0; font-size: 13.5px; font-weight: 500; }
   .tile .role { font-size: 12.5px; color: var(--ink-3); margin-bottom: 10px; }
   .tile .m { display: grid; grid-template-columns: 84px 1fr 62px; gap: 8px; align-items: center; font-size: 13px; margin: 5px 0; }
   .tile .m .num { text-align: right; }
-  .tile .meter > span.hit { background: var(--teal); } .tile .meter > span.mid { background: var(--marigold); } .tile .meter > span.low { background: var(--brick); }
+  .tile .meter > span.hit { background: var(--teal); } .tile .meter > span.mid { background: #9AA5FF; } .tile .meter > span.low { background: var(--brick); }
   .tile .foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); gap: 6px; flex-wrap: wrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .deal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
   .bucket { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 10px; font-size: 13px; background: #fff; }
-  .bucket b { display: block; font-family: var(--display); font-size: 26px; line-height: 1.1; }
+  .bucket b { display: block; font-size: 22px; font-weight: 300; line-height: 1.15; }
   .bucket.pop b { color: var(--teal); }
   .pipeline-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; margin: 14px 0; }
   .pipeline-steps div { padding: 10px 12px; border-right: 1px solid var(--line); font-size: 13px; color: var(--ink-3); background: #fff; }
   .pipeline-steps div:last-child { border-right: 0; }
   .pipeline-steps div.done { color: var(--ink); background: var(--teal-soft); }
-  .pipeline-steps b { display: block; font-size: 18px; font-family: var(--display); }
+  .pipeline-steps b { display: block; font-size: 18px; font-weight: 300; }
   @media (max-width: 640px) { .pipeline-steps { grid-template-columns: 1fr 1fr; } }
   .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--teal); font-weight: 600; }
   .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #1DA37A; animation: blink 1.6s infinite; }
@@ -44,7 +44,7 @@
       <h1>Delivery Desk</h1>
       <p class="sub">A calling CRM for interns who phone college placement officers about employer campaigns. Start with the case study below, then try the live demo.</p>
     </div>
-    <div class="topbar-right"><div class="hero-vis" data-hero="desk"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
+    <div class="topbar-right"><div class="hero-vis" data-hero="wave"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
   <div id="live-bar"></div>
 

@@ -11,19 +11,19 @@
   .colh { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: 14px; padding: 0 2px 8px; border-bottom: 1.5px solid var(--ink); margin-bottom: 8px; }
   .colh span { font-weight: 500; color: var(--ink-3); font-size: 12.5px; }
   .deal { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 9px 11px; margin-bottom: 8px; font-size: 13.5px; }
-  .deal b { display: block; font-weight: 600; }
+  .deal b { display: block; font-weight: 500; }
   .deal .m { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
-  .deal.won { border-color: #9FD0CA; background: #F2FAF8; }
+  .deal.won { border-color: #C3CAFC; background: #F3F5FF; }
   .deal.lost { opacity: .55; }
-  .who-cell b { display: block; font-weight: 600; } .who-cell span { color: var(--ink-3); font-size: 12.5px; }
+  .who-cell b { display: block; font-weight: 500; } .who-cell span { color: var(--ink-3); font-size: 12.5px; }
   .count-yes { color: var(--teal); font-weight: 600; } .count-no { color: var(--brick); }
   .rulebox { background: var(--mist); border-radius: var(--r-md); padding: 12px 14px; font-size: 14px; margin-top: 12px; }
   .rulebox ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
   .fc { display: grid; gap: 10px; }
   .fc-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 12px; align-items: center; font-size: 14px; }
-  .fc-bar { height: 18px; background: var(--mist); border-radius: 5px; position: relative; overflow: hidden; }
+  .fc-bar { height: 10px; background: var(--mist); border-radius: 5px; position: relative; overflow: hidden; }
   .fc-bar span { position: absolute; top: 0; bottom: 0; left: 0; }
-  .fc-bar .w { background: var(--teal); } .fc-bar .p { background: #9FD0CA; }
+  .fc-bar .w { background: var(--teal); } .fc-bar .p { background: #AEB8FB; }
   .fc-bar i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
 </style>
 </head>
@@ -35,7 +35,7 @@
       <h1>Sales Brain</h1>
       <p class="sub">One sales view for two businesses: enterprise account executives measured against their monthly commitments, and a recruitment-sales team measured on meetings.</p>
     </div>
-    <div class="topbar-right"><div class="hero-vis" data-hero="brain"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
+    <div class="topbar-right"><div class="hero-vis" data-hero="stream"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
   <div id="live-bar"></div>
   <div id="case-root" data-case="sales-brain"></div>
@@ -170,7 +170,7 @@ function renderForecast() {
   ]);
   const max = Math.max(...rows.map(r => Math.max(r.proj, r.a.commit))) * 1.05;
   $('#fc').innerHTML = rows.map(r => `<div class="fc-row" data-who="${r.a.name}"><span>${r.a.name}</span><div class="fc-bar" title="Won ${D.lakh(r.won)}, weighted pipeline ${D.lakh(r.wp)}"><span class="p" style="width:${r.proj / max * 100}%"></span><span class="w" style="width:${r.won / max * 100}%"></span><i style="left:${r.a.commit / max * 100}%"></i></div><span class="num" style="text-align:right">${D.lakh(r.proj)}</span></div>`).join('') +
-    `<p class="hint" style="margin:6px 0 0"><span style="color:var(--teal)">■</span> won, <span style="color:#7FBDB6">■</span> weighted pipeline, black line is the commitment.</p>`;
+    `<p class="hint" style="margin:6px 0 0"><span style="color:var(--teal)">■</span> won, <span style="color:#AEB8FB">■</span> weighted pipeline, black line is the commitment.</p>`;
 }
 
 function renderAll() { renderOverview(); renderPipeline(); renderMeetings(); renderForecast(); Live.tweenStats(); }

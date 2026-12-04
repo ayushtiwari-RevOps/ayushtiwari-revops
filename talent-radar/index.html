@@ -8,19 +8,19 @@
 <style>
   .pods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   @media (max-width: 900px) { .pods { grid-template-columns: 1fr; } }
-  .pod { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; cursor: pointer; text-align: left; }
+  .pod { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; cursor: pointer; text-align: left; }
   .pod:hover { border-color: var(--ink-3); }
   .pod[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-  .pod h3 { font-family: var(--display); font-size: 22px; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+  .pod h3 { font-size: 16px; margin: 0; font-weight: 500; }
   .pod .lead { color: var(--ink-3); font-size: 13px; margin-bottom: 8px; }
   .pod dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; font-size: 13.5px; }
   .pod dt { color: var(--ink-2); } .pod dd { margin: 0; text-align: right; font-weight: 600; }
   .radar text { font-family: var(--display); }
   .funnel { display: grid; gap: 8px; }
   .fstep { display: grid; grid-template-columns: 150px 1fr 96px; gap: 12px; align-items: center; font-size: 14px; }
-  .fbar { height: 26px; background: var(--teal); border-radius: 4px; margin: 0 auto; transition: width .4s ease; }
-  .fstep:nth-child(2) .fbar { background: #2A807A; } .fstep:nth-child(3) .fbar { background: #4C958F; }
-  .fstep:nth-child(4) .fbar { background: var(--marigold); } .fstep:nth-child(5) .fbar { background: #B97A00; }
+  .fbar { height: 14px; background: var(--teal); border-radius: 4px; margin: 0 auto; transition: width .4s ease; }
+  .fstep:nth-child(2) .fbar { background: #5566F7; } .fstep:nth-child(3) .fbar { background: #8090F9; }
+  .fstep:nth-child(4) .fbar { background: #AEB8FB; } .fstep:nth-child(5) .fbar { background: var(--ink); }
   .conv { font-size: 12.5px; color: var(--ink-3); text-align: right; }
   .weeks { display: flex; align-items: flex-end; gap: 10px; height: 230px; padding-top: 10px; }
   .wk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 11.5px; color: var(--ink-3); }
@@ -30,7 +30,7 @@
   .qrow { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; }
   .qrow .b { height: 16px; border-radius: 3px; margin: 2px 0; }
   .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
-  .calc-out { font-family: var(--display); font-size: 34px; font-weight: 600; margin: 14px 0 2px; }
+  .calc-out { font-size: 28px; font-weight: 300; margin: 14px 0 2px; }
   .drill td:first-child { cursor: pointer; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
 </style>
 </head>
@@ -61,7 +61,7 @@
     <div class="pods" id="pods"></div>
     <div class="grid g-2">
       <div class="panel"><h2 id="funnel-title">Hiring funnel</h2><p class="hint">Selecting a pod above filters this view. Interview counts come from the interview tracker, not the daily activity report.</p><div class="funnel" id="funnel"></div></div>
-      <div class="panel"><h2>Weekly activity, last 8 weeks</h2><p class="hint"><span style="color:var(--teal)">■</span> CVs shared, <span style="color:var(--marigold)">■</span> interviews scheduled. Trackers lock every Saturday night, so weekly numbers don't change after the fact.</p><div class="weeks" id="weeks"></div></div>
+      <div class="panel"><h2>Weekly activity, last 8 weeks</h2><p class="hint"><span style="color:var(--teal)">■</span> CVs shared, <span style="color:#AEB8FB">■</span> interviews scheduled. Trackers lock every Saturday night, so weekly numbers don't change after the fact.</p><div class="weeks" id="weeks"></div></div>
     </div>
   </section>
 
@@ -132,13 +132,13 @@ function radar(p) {
   const v = progress(p), R1 = 62, C = 2 * Math.PI;
   const arc = (r, f) => { const a = Math.min(f, 0.999) * C - Math.PI / 2, x = 75 + r * Math.cos(a), y = 75 + r * Math.sin(a); return `M75 ${75 - r} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
   const pa = pace * C - Math.PI / 2;
-  const color = v >= pace ? 'var(--teal)' : v >= pace * 0.75 ? 'var(--marigold)' : 'var(--brick)';
+  const color = v >= pace ? 'var(--teal)' : v >= pace * 0.75 ? '#9AA5FF' : 'var(--brick)';
   return `<svg class="radar" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="${p.name} at ${D.pct(v)} of target">
     ${[62, 46, 30].map(r => `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--mist)" stroke-width="1"/>`).join('')}
     <line x1="75" y1="5" x2="75" y2="145" stroke="var(--mist)"/><line x1="5" y1="75" x2="145" y2="75" stroke="var(--mist)"/>
-    <path d="${arc(R1, v)}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"/>
+    <path d="${arc(R1, v)}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
     <line x1="${75 + 52 * Math.cos(pa)}" y1="${75 + 52 * Math.sin(pa)}" x2="${75 + 72 * Math.cos(pa)}" y2="${75 + 72 * Math.sin(pa)}" stroke="var(--ink)" stroke-width="2"/>
-    <text x="75" y="80" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${D.pct(v)}</text>
+    <text x="75" y="81" text-anchor="middle" font-size="24" font-weight="300" fill="var(--ink)">${D.pct(v)}</text>
     <text x="75" y="98" text-anchor="middle" font-size="10" fill="var(--ink-3)">of target</text></svg>`;
 }
 
@@ -171,7 +171,7 @@ function renderOverview() {
   const pods = activePod ? T.pods.filter(p => p.id === activePod) : T.pods;
   const weeks = Array.from({ length: 8 }, (_, w) => ({ cvs: pods.reduce((s, p) => s + p.weeks[w].cvs, 0), iv: pods.reduce((s, p) => s + p.weeks[w].interviews, 0) }));
   const max = Math.max(...weeks.map(w => w.cvs));
-  $('#weeks').innerHTML = weeks.map((w, i) => `<div class="wk" title="CVs ${w.cvs}, interviews ${w.iv}"><div class="bars"><span style="height:${w.cvs / max * 100}%;background:var(--teal)"></span><span style="height:${w.iv / max * 100}%;background:var(--marigold)"></span></div>W${i + 1}</div>`).join('');
+  $('#weeks').innerHTML = weeks.map((w, i) => `<div class="wk" title="CVs ${w.cvs}, interviews ${w.iv}"><div class="bars"><span style="height:${w.cvs / max * 100}%;background:var(--teal)"></span><span style="height:${w.iv / max * 100}%;background:#AEB8FB"></span></div>W${i + 1}</div>`).join('');
 }
 
 let typeFilter = '';

@@ -6,53 +6,52 @@
 <title>Command Deck: one-page business head view (demo)</title>
 <link rel="stylesheet" href="../assets/css/base.css">
 <style>
-  body { background: var(--ink); color: var(--paper); }
-  .topbar { border-bottom-color: #3A4B52; }
-  .topbar .back, .topbar .sub { color: #A9B7B9; }
-  .topbar .back:hover { color: var(--paper); }
-  .brief { margin: 22px 0; display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 700px) { .brief { grid-template-columns: 1fr; } }
-  .brief h2 { font-family: var(--display); font-size: 22px; margin: 0; font-weight: 600; }
-  .brief .date { color: #A9B7B9; font-size: 13px; }
-  .brief ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 16px; max-width: 75ch; }
-  .brief li::marker { color: var(--marigold); font-family: var(--display); font-weight: 800; }
-  .deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; perspective: 1600px; }
-  @media (max-width: 980px) { .deck { grid-template-columns: 1fr; } }
-  .card { position: relative; min-height: 440px; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; color: inherit; }
+  /* Command Deck is the night view of the same system: ink ground, light cards. */
+  body { background: var(--ink); color: #E8EBF4; }
+  .topbar .back, .topbar .sub, .demo-flag { color: #9AA3BC; }
+  .topbar .back:hover { color: #fff; }
+  .tabs { border-color: #2A3757; }
+  .brief { margin: 4px 0 26px; display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; border-top: 1px solid #2A3757; padding-top: 18px; }
+  @media (max-width: 700px) { .brief { grid-template-columns: 1fr; gap: 8px; } }
+  .brief h2 { font-size: 15px; margin: 0; font-weight: 500; }
+  .brief .date { color: #9AA3BC; font-size: 12px; }
+  .brief ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; max-width: 78ch; color: #E8EBF4; }
+  .brief li::marker { color: #8C98FF; font-weight: 600; }
+  .deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; perspective: 1600px; }
+  @media (max-width: 860px) { .deck { grid-template-columns: 1fr; } }
+  .card { position: relative; min-height: 300px; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; color: inherit; }
   .card .inner { position: absolute; inset: 0; transition: transform .7s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
   .card[aria-pressed="true"] .inner { transform: rotateY(180deg); }
-  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 22px 24px; display: flex; flex-direction: column; overflow: hidden; }
-  .front { background: var(--paper); color: var(--ink); }
-  .reverse { background: #22343C; color: var(--paper); transform: rotateY(180deg); border: 1px solid #3A4B52; overflow-y: auto; }
-  .face .src { font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; }
-  .reverse .src { color: #A9B7B9; }
-  .face h3 { font-family: var(--display); font-weight: 800; font-size: 30px; margin: 4px 0 0; letter-spacing: -0.02em; line-height: 1.05; }
-  .hero-num { font-family: var(--display); font-weight: 800; font-size: clamp(54px, 7vw, 76px); letter-spacing: -0.04em; line-height: 1; margin-top: auto; }
-  .hero-sub { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
-  .pacebar { position: relative; height: 12px; border-radius: 999px; background: var(--mist); margin: 16px 0 6px; }
-  .pacebar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--teal); }
-  .pacebar i { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--marigold); border-radius: 2px; }
-  .verdict { display: inline-block; margin-top: 12px; font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 999px; }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: var(--r-lg); padding: 20px 22px; display: flex; flex-direction: column; overflow: hidden; }
+  .front { background: #FFFFFF; color: var(--ink); }
+  .reverse { background: #1C2A4A; color: #E8EBF4; transform: rotateY(180deg); border: 1px solid #2A3757; overflow-y: auto; }
+  .face .src { font-size: 11.5px; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .reverse .src { color: #9AA3BC; }
+  .face h3 { font-weight: 500; font-size: 15px; margin: 4px 0 0; }
+  .hero-num { font-weight: 300; font-size: clamp(34px, 4vw, 46px); letter-spacing: -0.035em; line-height: 1; margin-top: auto; border-radius: 4px; }
+  .hero-sub { color: var(--ink-2); font-size: 12.5px; margin-top: 6px; }
+  .pacebar { position: relative; height: 4px; border-radius: 999px; background: var(--mist); margin: 16px 0 4px; }
+  .pacebar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--teal); transition: width .8s ease; }
+  .pacebar i { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+  .verdict { display: inline-block; margin-top: 10px; font-weight: 500; font-size: 11.5px; padding: 1px 9px; border-radius: 999px; }
   .verdict.ok { background: var(--teal-soft); color: var(--teal); }
-  .verdict.mid { background: var(--marigold-soft); color: #8A5D00; }
+  .verdict.mid { background: var(--marigold-soft); color: var(--marigold); }
   .verdict.bad { background: var(--brick-soft); color: var(--brick); }
-  .flip-hint { font-size: 12.5px; color: var(--ink-3); margin-top: 14px; }
-  .reverse dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; margin: 14px 0; font-size: 14px; }
-  .reverse dt { color: #C3CFD0; } .reverse dd { margin: 0; text-align: right; font-weight: 600; }
-  .reverse .split { display: flex; height: 10px; border-radius: 999px; overflow: hidden; margin: 6px 0 2px; }
-  .reverse h4 { font-size: 13px; color: #A9B7B9; font-weight: 500; margin: 14px 0 4px; }
-  .reverse a.open { margin-top: auto; color: var(--marigold); font-weight: 600; text-decoration: none; padding-top: 14px; }
+  .flip-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 12px; }
+  .reverse dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 10px 0; font-size: 12.5px; }
+  .reverse dt { color: #B9C1D9; } .reverse dd { margin: 0; text-align: right; font-weight: 500; }
+  .reverse .split { display: flex; height: 4px; border-radius: 999px; overflow: hidden; margin: 6px 0 2px; }
+  .reverse h4 { font-size: 11.5px; color: #9AA3BC; font-weight: 500; margin: 12px 0 2px; }
+  .reverse a.open { margin-top: auto; color: #8C98FF; font-weight: 500; text-decoration: none; padding-top: 12px; font-size: 13px; }
   .reverse a.open:hover { text-decoration: underline; }
-  .footer-note { border-top-color: #3A4B52; color: #8C9C9F; }
-  :focus-visible { outline-color: var(--marigold); }
-  .tour-k { color: var(--paper); }
-  .tour-hint { color: #A9B7B9; }
-  .chip-t { border-color: #7FC4BD; color: #BFE3DE; }
-  .chip-t:hover { background: #22343C; }
-  .chip-t[aria-pressed="true"] { background: #7FC4BD; color: var(--ink); }
-  .case { margin-bottom: 18px; }
-  .livebar { background: #22343C; border: 1px solid #3A4B52; }
-  .hero-vis { background: #22343C; border: 1px solid #3A4B52; }
+  .footer-note { border-top-color: #2A3757; color: #9AA3BC; }
+  :focus-visible { outline-color: #8C98FF; }
+  .case { background: var(--paper); color: var(--ink); border-radius: var(--r-lg); padding: 2px 22px 16px; margin-bottom: 22px; }
+  .case .psr { border-top: 0; }
+  .livebar { color: #9AA3BC; border-color: #2A3757; }
+  .lb-state, .lb-feed { color: #fff; } .lb-dot { background: #8C98FF; }
+  .lb-btn { border-color: #2A3757; color: #B9C1D9; }
+  .reverse .split span:first-child { background: #8C98FF !important; }
 </style>
 </head>
 <body>
@@ -63,7 +62,7 @@
       <h1>Command Deck</h1>
       <p class="sub">One page that gives the business head every team's numbers. Start with the case study below, then try the live demo.</p>
     </div>
-    <div class="topbar-right"><div class="hero-vis" data-hero="deck"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
+    <div class="topbar-right"><div class="hero-vis" data-hero="orbit" data-dark="1"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
   <div id="live-bar"></div>
 
@@ -117,7 +116,7 @@ function compute() {
     { src: 'Revenue Arena', title: 'SMB revenue, November', link: '../revenue-arena/index.html',
       v: rev / revT, num: D.lakh(rev), sub: `of ${D.lakh(revT)} target, ex-GST`,
       back: `<dl><dt>Achievement</dt><dd>${D.pct(rev / revT)}</dd><dt>Where we should be (day ${D.DAY})</dt><dd>${D.pct(pace)}</dd><dt>Gap to target</dt><dd>${D.lakh(revT - rev)}</dd><dt>Needed per remaining day</dt><dd>${D.lakh((revT - rev) / (D.MONTH_DAYS - D.DAY))}</dd></dl>
-        <h4>Sales vs account management</h4><div class="split"><span style="flex:${sales};background:var(--teal)"></span><span style="flex:${am};background:var(--marigold)"></span></div>
+        <h4>Sales vs account management</h4><div class="split"><span style="flex:${sales};background:var(--teal)"></span><span style="flex:${am};background:#4A5A86"></span></div>
         <dl style="margin-top:4px"><dt>Sales</dt><dd>${D.lakh(sales)}</dd><dt>Account management</dt><dd>${D.lakh(am)}</dd></dl>
         <h4>By team</h4><dl>${teamSplit.map(([n, v]) => `<dt>${n}</dt><dd>${D.lakh(v)}</dd>`).join('')}</dl>
         <h4>Floor today</h4><dl><dt>Dials, unique connects</dt><dd>${floor.reduce((a, r) => a + r.dials, 0).toLocaleString('en-IN')}, ${floor.reduce((a, r) => a + r.connected, 0)}</dd></dl>` },

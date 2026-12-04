@@ -142,71 +142,192 @@
     (root || document).querySelectorAll('[data-who]').forEach(n => { if (n.dataset.who === name) flash(n); });
   }
 
-  // ---------- animated title visuals ----------
-  const heroTimers = [];
-  function every(ms, fn) { if (reduce) return; const id = setInterval(() => { if (!document.hidden) fn(); }, ms); heroTimers.push(id); }
-  const H = {
-    arena(el) {
-      const n = 5, w = Array.from({ length: n }, (_, i) => 85 - i * 14);
-      el.innerHTML = `<div class="hv-arena">${w.map((x, i) => `<div class="ln"><span class="rk">${i + 1}</span><div class="tr"><b style="width:${x}%"></b><i></i></div></div>`).join('')}</div>`;
-      const bars = [...el.querySelectorAll('b')];
-      every(1300, () => {
-        const k = D.randInt(0, n - 1);
-        w[k] = Math.min(98, w[k] + D.rand(4, 12));
-        if (w[k] > 96) w.forEach((_, j) => w[j] = Math.max(12, w[j] - 22));
-        bars.forEach((b, j) => { b.style.width = w[j] + '%'; b.className = w[j] < 30 ? 'lo' : w[j] < 48 ? 'mid' : ''; });
+  // ---------- generative canvas visuals ----------
+  const C = { acc: '#2B3FF5', acc2: '#8C98FF', ink: '#14213D', mute: '#C9CEDB', faint: '#E6E9F1', red: '#D63A3A' };
+  const arts = []; let raf = null;
+  function canvasFor(el) {
+    const c = document.createElement('canvas'); el.appendChild(c);
+    const ctx = c.getContext('2d'); const st = { el, c, ctx, w: 0, h: 0, visible: true, dark: el.dataset.dark === '1' };
+    const size = () => { const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); st.w = r.width; st.h = r.height; c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.resized = true; };
+    size();
+    if (window.ResizeObserver) new ResizeObserver(size).observe(el);
+    if (window.IntersectionObserver) new IntersectionObserver(es => { st.visible = es[0].isIntersecting; }).observe(el);
+    return st;
+  }
+  function frame(t) {
+    arts.forEach(a => { if (a.st.visible && !document.hidden && a.st.w > 0) { a.step(t); a.st.ctx.clearRect(0, 0, a.st.w, a.st.h); a.draw(a.st.ctx, a.st.w, a.st.h, t); } });
+    raf = requestAnimationFrame(frame);
+  }
+  function addArt(st, impl) {
+    const a = Object.assign({ st, pulse() {} }, impl); arts.push(a);
+    for (let i = 0; i < 360; i++) a.step(i * 16); // pre-warm so it never starts empty
+    if (reduce) { setTimeout(() => { if (st.w > 0) a.draw(st.ctx, st.w, st.h, 0); }, 60); }
+    else if (!raf) raf = requestAnimationFrame(frame);
+    return a;
+  }
+  const lineCol = st => st.dark ? 'rgba(255,255,255,.22)' : C.mute;
+  const accCol = st => st.dark ? C.acc2 : C.acc;
+  const textCol = st => st.dark ? 'rgba(255,255,255,.6)' : C.ink;
+  const font = (ctx, px, w = 400) => { ctx.font = `${w} ${px}px "IBM Plex Sans", system-ui, sans-serif`; };
+  const bez = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]; };
+
+  const ART = {
+    // racing revenue lines: each rep is a trail, the leader is drawn in the accent
+    race(el) {
+      const st = canvasFor(el), N = 90, n = 6;
+      const L = Array.from({ length: n }, (_, i) => ({ v: Array.from({ length: N }, (_, k) => k * (0.6 + i * 0.05)), drift: D.rand(0.5, 1.3) }));
+      let f = 0;
+      return addArt(st, {
+        step() { if (++f % 4) return; L.forEach(l => { const last = l.v[l.v.length - 1]; l.v.push(last + Math.max(0, l.drift + D.rand(-0.9, 1.1))); l.v.shift(); }); },
+        pulse() { const l = D.pick(L); for (let k = 1; k <= 6; k++) l.v[N - k] += 4 * (7 - k) / 6; },
+        draw(ctx, w, h) {
+          const pad = 14; let lo = Infinity, hi = -Infinity;
+          L.forEach(l => l.v.forEach(x => { lo = Math.min(lo, x); hi = Math.max(hi, x); }));
+          const X = k => pad + k / (N - 1) * (w - pad * 2 - 10), Y = v => h - pad - (v - lo) / (hi - lo || 1) * (h - pad * 2);
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = lineCol(st); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad - 10, pad + 8); ctx.stroke(); ctx.setLineDash([]);
+          const lead = L.reduce((b, l, i) => l.v[N - 1] > L[b].v[N - 1] ? i : b, 0);
+          L.forEach((l, i) => {
+            ctx.beginPath(); l.v.forEach((v, k) => k ? ctx.lineTo(X(k), Y(v)) : ctx.moveTo(X(k), Y(v)));
+            ctx.strokeStyle = i === lead ? accCol(st) : lineCol(st); ctx.lineWidth = i === lead ? 2 : 1.2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(X(N - 1), Y(l.v[N - 1]), i === lead ? 3.5 : 2.2, 0, 7); ctx.fillStyle = i === lead ? accCol(st) : C.ink; ctx.fill();
+          });
+        },
       });
     },
+    // polar radar: each pod is a ring, its arc is progress to target; a sweep finds candidates
     radar(el) {
-      el.innerHTML = `<svg class="hv-radar" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g transform="translate(100 60)">${[52, 36, 20].map(r => `<circle r="${r}" fill="none" stroke="#2E4650"/>`).join('')}
-        <line x1="-56" y1="0" x2="56" y2="0" stroke="#2E4650"/><line x1="0" y1="-56" x2="0" y2="56" stroke="#2E4650"/>
-        <g class="sweep"><path d="M0 0 L52 0 A52 52 0 0 0 36.8 -36.8 Z" fill="url(#sw)"/><line x1="0" y1="0" x2="52" y2="0" stroke="#5FC2B8" stroke-width="1.5"/></g>
-        <g class="blips"></g></g>
-        <defs><linearGradient id="sw" x1="1" y1="0" x2="0.4" y2="-0.6"><stop offset="0" stop-color="#5FC2B8" stop-opacity=".55"/><stop offset="1" stop-color="#5FC2B8" stop-opacity="0"/></linearGradient></defs></svg>`;
-      const g = el.querySelector('.blips');
-      every(700, () => {
-        const a = D.rand(0, Math.PI * 2), r = D.rand(10, 50), big = D.rng() < 0.2;
-        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', (r * Math.cos(a)).toFixed(1)); c.setAttribute('cy', (r * Math.sin(a)).toFixed(1));
-        c.setAttribute('r', big ? 4 : 2.5); c.setAttribute('fill', big ? '#F2B53A' : '#9FE0D8'); c.setAttribute('class', 'blip');
-        g.appendChild(c); setTimeout(() => c.remove(), 2600);
+      const st = canvasFor(el); let ang = -Math.PI / 2; const blips = []; let prog = [0.4, 0.6, 0.8], f = 0;
+      const readProg = () => { try { prog = T.pods.map(p => { const t = T.podTotals(p); return p.type === 'Perm' ? t.gp / p.target : (t.joiners + t.bulkCounted) / p.targetJoiners; }); } catch (e) {} };
+      readProg();
+      return addArt(st, {
+        step() { ang += 0.018; if (++f % 90 === 0) readProg(); if (D.rng() < 0.03) blips.push({ a: D.rand(0, 6.28), r: D.rand(0.15, 1), life: 1, big: false }); blips.forEach(b => b.life -= 0.006); while (blips.length && blips[0].life <= 0) blips.shift(); },
+        pulse() { blips.push({ a: ang, r: D.rand(0.3, 0.95), life: 1, big: true }); },
+        draw(ctx, w, h) {
+          const cx = h * 0.55 + 6, cy = h / 2, R = h * 0.44;
+          [1, 0.72, 0.44].forEach((k, i) => {
+            ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, 7); ctx.strokeStyle = C.faint; ctx.lineWidth = 6; ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, R * k, -Math.PI / 2, -Math.PI / 2 + Math.min(1, prog[i] || 0) * Math.PI * 2); ctx.strokeStyle = i === 0 ? accCol(st) : i === 1 ? C.acc2 : C.ink; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
+          });
+          for (let k = 0; k < 24; k++) { const a = ang - k * 0.035; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * 1.08, cy + Math.sin(a) * R * 1.08); ctx.strokeStyle = `rgba(43,63,245,${0.28 * (1 - k / 24)})`; ctx.lineWidth = 1; ctx.stroke(); }
+          blips.forEach(b => { ctx.beginPath(); ctx.arc(cx + Math.cos(b.a) * R * b.r, cy + Math.sin(b.a) * R * b.r, b.big ? 4 : 2, 0, 7); ctx.fillStyle = b.big ? `rgba(214,58,58,${b.life})` : `rgba(20,33,61,${b.life * 0.7})`; ctx.fill(); });
+          font(ctx, 10.5); ctx.fillStyle = C.ink; ctx.globalAlpha = 0.7;
+          T.pods.forEach((p, i) => { ctx.fillText(`${p.name}  ${Math.round((prog[i] || 0) * 100)}%`, cx + R + 28, cy - 18 + i * 18); });
+          ctx.globalAlpha = 1;
+          T.pods.forEach((p, i) => { ctx.beginPath(); ctx.arc(cx + R + 18, cy - 22 + i * 18, 3, 0, 7); ctx.fillStyle = i === 0 ? C.acc : i === 1 ? C.acc2 : C.ink; ctx.fill(); });
+        },
       });
     },
-    desk(el) {
-      const N = 12, v = Array.from({ length: N }, () => D.rand(20, 80));
-      el.innerHTML = `<div class="hv-desk">${v.map(x => `<span><i style="width:${x}%"></i></span>`).join('')}</div>`;
-      const tiles = [...el.querySelectorAll('span')];
-      every(600, () => {
-        const k = D.randInt(0, N - 1);
-        v[k] = v[k] > 95 ? D.rand(5, 20) : v[k] + D.rand(5, 14);
-        const t = tiles[k]; t.querySelector('i').style.width = Math.min(100, v[k]) + '%';
-        t.querySelector('i').className = v[k] >= 95 ? 'hit' : '';
-        t.classList.remove('ring'); void t.offsetWidth; t.classList.add('ring');
+    // call waveform over a row of intern bars rising toward the daily target
+    wave(el) {
+      const st = canvasFor(el); let amp = 6, ph = 0; const cur = X.interns.map(() => 0);
+      return addArt(st, {
+        step() { ph += 0.09; amp = Math.max(5, amp * 0.985); X.interns.forEach((it, i) => { const tgt = Math.min(1.15, it.dials / X.DIAL_TARGET); cur[i] += (tgt - cur[i]) * 0.04; }); },
+        pulse() { amp = 26; },
+        draw(ctx, w, h) {
+          const n = X.interns.length, base = h - 10, top = h * 0.42, bw = (w - 20) / n;
+          const yT = base - (base - top) / 1.15;
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = lineCol(st); ctx.beginPath(); ctx.moveTo(8, yT); ctx.lineTo(w - 8, yT); ctx.stroke(); ctx.setLineDash([]);
+          cur.forEach((v, i) => { const x = 10 + i * bw + bw * 0.28, bh = (base - top) * v / 1.15; ctx.fillStyle = v >= 1 ? accCol(st) : 'rgba(20,33,61,.18)'; ctx.fillRect(x, base - bh, bw * 0.44, bh); });
+          const mid = h * 0.22; ctx.beginPath();
+          for (let x = 0; x <= w; x += 2) { const y = mid + Math.sin(x * 0.045 + ph) * amp * 0.6 + Math.sin(x * 0.11 - ph * 1.7) * amp * 0.4 * Math.sin(x / w * Math.PI); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.strokeStyle = accCol(st); ctx.lineWidth = 1.5; ctx.stroke();
+          font(ctx, 10); ctx.fillStyle = C.ink; ctx.globalAlpha = .55; ctx.fillText('daily dial target', w - 92, yT - 4); ctx.globalAlpha = 1;
+        },
       });
     },
-    deck(el) {
-      const vals = [['₹48L', 'Revenue'], ['62%', 'Hiring'], ['3.1K', 'Dials'], ['₹1.2Cr', 'Pipeline']];
-      el.innerHTML = `<div class="hv-deck">${vals.map(([a, b], i) => `<div class="cd" style="animation-delay:${i * 1.1}s"><div class="f"><b>${a}</b><small>${b}</small></div><div class="bk"><small>${b}</small><i></i><i></i><i></i></div></div>`).join('')}</div>`;
+    // pipeline stream: deals drift through stages; lost ones fall away, won ones stack up
+    stream(el) {
+      const st = canvasFor(el), stages = ['Discovery', 'Proposal', 'Negotiation', 'Won']; const ps = []; let won = 10, f = 0;
+      const spawn = big => ps.push({ x: 0, y: D.rand(0.25, 0.9), sp: D.rand(0.0018, 0.0034), seed: D.rand(0, 9), lose: D.rng() < 0.3, fall: 0, big });
+      return addArt(st, {
+        step() { if (++f % 26 === 0) spawn(false); ps.forEach(p => { p.x += p.sp; if (p.lose && p.x > 0.52) p.fall += 0.012; }); for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (p.fall > 1) ps.splice(i, 1); else if (p.x >= 0.75 && !p.lose) { ps.splice(i, 1); won = (won + 1) % 40; } } },
+        pulse() { spawn(true); },
+        draw(ctx, w, h) {
+          const colW = w / 4; font(ctx, 10);
+          stages.forEach((s, i) => { ctx.fillStyle = C.ink; ctx.globalAlpha = .55; ctx.fillText(s, i * colW + 6, 12); ctx.globalAlpha = 1; if (i) { ctx.setLineDash([2, 4]); ctx.strokeStyle = lineCol(st); ctx.beginPath(); ctx.moveTo(i * colW, 18); ctx.lineTo(i * colW, h - 4); ctx.stroke(); ctx.setLineDash([]); } });
+          ps.forEach(p => { const x = p.x * w, y = 18 + (p.y + Math.sin(p.x * 14 + p.seed) * 0.05) * (h - 30) + p.fall * 40; ctx.beginPath(); ctx.arc(x, y, p.big ? 4 : 2.6, 0, 7); ctx.fillStyle = p.lose && p.fall > 0 ? `rgba(214,58,58,${1 - p.fall})` : p.big ? accCol(st) : C.ink; ctx.fill(); });
+          const cols = 8, s = Math.min(8, (colW - 16) / cols);
+          for (let k = 0; k < won; k++) { const cx = 3 * colW + 8 + (k % cols) * s, cy = h - 8 - Math.floor(k / cols) * s; ctx.fillStyle = accCol(st); ctx.fillRect(cx, cy - s + 2, s - 2, s - 2); }
+        },
+      });
     },
-    brain(el) {
-      const st = ['Discovery', 'Proposal', 'Negotiation', 'Won'];
-      el.innerHTML = `<div class="hv-brain">${st.map(s => `<div class="col"><span>${s}</span></div>`).join('')}<div class="lane"></div><b class="won">0</b></div>`;
-      const lane = el.querySelector('.lane'), won = el.querySelector('.won'); let wins = 0;
-      every(900, () => {
-        const d = document.createElement('i'); d.className = 'deal';
-        d.style.top = D.rand(30, 82) + '%';
-        const dur = D.rand(3.2, 5);
-        d.style.animationDuration = dur + 's';
-        const dies = D.rng() < 0.35;
-        if (dies) d.classList.add('drop');
-        lane.appendChild(d);
-        setTimeout(() => { d.remove(); if (!dies) { wins++; won.textContent = wins; won.classList.remove('pop'); void won.offsetWidth; won.classList.add('pop'); } }, dur * 1000);
+    // orbit: four dashboards around the business head; activity travels inward
+    orbit(el) {
+      const st = canvasFor(el), names = ['Revenue Arena', 'Sales Brain', 'Talent Radar', 'Delivery Desk'], areaIx = { revenue: 0, brain: 1, talent: 2, delivery: 3 };
+      const ps = []; let rot = 0, f = 0;
+      const send = (i, big) => ps.push({ i, t: 0, big, sp: D.rand(0.008, 0.014) });
+      return addArt(st, {
+        step() { rot += 0.0016; if (++f % 40 === 0) send(D.randInt(0, 3), false); ps.forEach(p => p.t += p.sp); while (ps.length && ps[0].t >= 1) ps.shift(); },
+        pulse(area) { const i = areaIx[area]; if (i !== undefined) for (let k = 0; k < 3; k++) setTimeout(() => send(i, true), k * 120); },
+        draw(ctx, w, h) {
+          const cx = w / 2, cy = h / 2, rx = w * 0.34, ry = h * 0.3;
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.strokeStyle = lineCol(st); ctx.setLineDash([2, 5]); ctx.stroke(); ctx.setLineDash([]);
+          const pos = i => { const a = rot + i * Math.PI / 2 - Math.PI / 4; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; };
+          names.forEach((n, i) => { const [x, y] = pos(i); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.strokeStyle = st.dark ? 'rgba(255,255,255,.08)' : C.faint; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fillStyle = accCol(st); ctx.fill(); font(ctx, w < 320 ? 9.5 : 10.5); ctx.fillStyle = textCol(st); const tw = ctx.measureText(n).width; const lx = Math.max(2, Math.min(w - tw - 2, x - tw / 2)); ctx.fillText(n, lx, y < cy ? y - 9 : y + 16); });
+          ps.forEach(p => { const [x0, y0] = pos(p.i), e = p.t * p.t; ctx.beginPath(); ctx.arc(x0 + (cx - x0) * e, y0 + (cy - y0) * e, p.big ? 3 : 1.8, 0, 7); ctx.fillStyle = p.big ? '#FFFFFF' : accCol(st); ctx.fill(); });
+          ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fillStyle = st.dark ? '#FFFFFF' : C.ink; ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, 15 + Math.sin(rot * 60) * 2, 0, 7); ctx.strokeStyle = accCol(st); ctx.lineWidth = 1; ctx.stroke();
+        },
+      });
+    },
+    // landing hero: hand-updated sheet cells stream into four dashboards, which feed the Command Deck
+    flow(el) {
+      const st = canvasFor(el), names = ['Revenue Arena', 'Sales Brain', 'Talent Radar', 'Delivery Desk'], areaIx = { revenue: 0, brain: 1, talent: 2, delivery: 3 };
+      const COLS = 7, ROWS = 9, cells = Array.from({ length: COLS * ROWS }, () => 0), ps = [], glow = [0, 0, 0, 0, 0]; let f = 0;
+      const emit = (i, big) => ps.push({ i, t: 0, stage: 0, sp: D.rand(0.006, 0.01) * (big ? 1.4 : 1), big, row: D.randInt(0, ROWS - 1) });
+      return addArt(st, {
+        step() {
+          if (++f % 14 === 0) { cells[D.randInt(0, cells.length - 1)] = 1; emit(D.randInt(0, 3), false); }
+          for (let k = 0; k < cells.length; k++) cells[k] = Math.max(0, cells[k] - 0.012);
+          for (let k = 0; k < 5; k++) glow[k] = Math.max(0, glow[k] - 0.02);
+          for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += p.sp; if (p.t >= 1) { if (p.stage === 0) { glow[p.i] = 1; p.stage = 1; p.t = 0; p.sp *= 1.2; } else { glow[4] = 1; ps.splice(i, 1); } } }
+        },
+        pulse(area) { const i = areaIx[area]; if (i === undefined) return; for (let k = 0; k < 4; k++) setTimeout(() => emit(i, true), k * 90); for (let k = 0; k < 3; k++) cells[D.randInt(0, cells.length - 1)] = 1; },
+        draw(ctx, w, h) {
+          const gx = 8, gw = Math.min(150, w * 0.2), cw = gw / COLS, gh = h * 0.7, ch = gh / ROWS, gy = (h - gh) / 2;
+          // sheet
+          for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+            const v = cells[r * COLS + c]; ctx.strokeStyle = C.faint; ctx.strokeRect(gx + c * cw + .5, gy + r * ch + .5, cw, ch);
+            if (v > 0) { ctx.fillStyle = `rgba(43,63,245,${v * 0.5})`; ctx.fillRect(gx + c * cw + 1.5, gy + r * ch + 1.5, cw - 2, ch - 2); }
+          }
+          font(ctx, 11); ctx.fillStyle = C.ink; ctx.globalAlpha = .55; ctx.fillText('Sheets, updated by hand', gx, gy + gh + 18); ctx.globalAlpha = 1;
+          const nx = w < 520 ? w * 0.46 : w * 0.56, dx = w - 22, dy = h / 2;
+          const node = i => [nx, h * (0.17 + i * 0.22)];
+          const src = row => [gx + gw, gy + (row + 0.5) * ch];
+          // channels
+          names.forEach((n, i) => {
+            const [x, y] = node(i);
+            ctx.beginPath(); ctx.moveTo(gx + gw, gy + gh / 2); ctx.bezierCurveTo(gx + gw + (x - gx - gw) * 0.5, gy + gh / 2, x - (x - gx - gw) * 0.5, y, x, y); ctx.strokeStyle = C.faint; ctx.lineWidth = 1; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + (dx - x) * 0.5, y, dx - (dx - x) * 0.5, dy, dx, dy); ctx.stroke();
+          });
+          // particles
+          ps.forEach(p => {
+            const [x, y] = node(p.i); let pt;
+            if (p.stage === 0) { const s0 = [gx + gw, gy + gh / 2]; pt = bez(s0, [s0[0] + (x - s0[0]) * 0.5, s0[1]], [x - (x - s0[0]) * 0.5, y], [x, y], p.t); }
+            else pt = bez([x, y], [x + (dx - x) * 0.5, y], [dx - (dx - x) * 0.5, dy], [dx, dy], p.t);
+            if (p.big) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 7, 0, 7); ctx.fillStyle = 'rgba(43,63,245,.14)'; ctx.fill(); } ctx.beginPath(); ctx.arc(pt[0], pt[1], p.big ? 3.2 : 2, 0, 7); ctx.fillStyle = C.acc; ctx.fill();
+          });
+          // dashboard nodes
+          names.forEach((n, i) => {
+            const [x, y] = node(i), g = glow[i];
+            if (g > 0) { ctx.beginPath(); ctx.arc(x, y, 6 + g * 10, 0, 7); ctx.fillStyle = `rgba(43,63,245,${g * 0.18})`; ctx.fill(); }
+            ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = C.acc; ctx.lineWidth = 1.5; ctx.stroke();
+            font(ctx, w < 520 ? 10.5 : 12, 500); ctx.fillStyle = C.ink; ctx.fillText(n, x + 10, y + 4);
+          });
+          // command deck
+          const g = glow[4];
+          ctx.beginPath(); ctx.arc(dx, dy, 14 + g * 6, 0, 7); ctx.fillStyle = `rgba(43,63,245,${0.1 + g * 0.2})`; ctx.fill();
+          ctx.beginPath(); ctx.arc(dx, dy, 8, 0, 7); ctx.fillStyle = C.acc; ctx.fill();
+          font(ctx, w < 520 ? 10.5 : 12, 500); ctx.fillStyle = C.ink; const lbl = 'Command Deck', lw = ctx.measureText(lbl).width; ctx.fillText(lbl, Math.min(dx - lw / 2, w - lw - 2), dy - 24);
+        },
       });
     },
   };
-  function hero(el, type) { if (el && H[type] && !el.dataset.mounted) { el.dataset.mounted = '1'; H[type](el); } }
+  const live = [];
+  function hero(el, type) { if (el && ART[type] && !el.dataset.mounted) { el.dataset.mounted = '1'; live.push(ART[type](el)); } }
   function mountHeroes(root) { (root || document).querySelectorAll('[data-hero]').forEach(el => hero(el, el.dataset.hero)); }
+  subs.push(ev => { if (ev) live.forEach(a => a.pulse(ev.area)); });
 
   window.Live = {
     start(opts = {}) {

@@ -3,139 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ayush Tiwari: operations dashboards and automation</title>
-<meta name="description" content="Interactive recreations of the MIS dashboards and automations Ayush Tiwari built for sales, recruitment and campus-delivery teams. All data is fictional.">
+<title>Ayush Tiwari: MIS and automation case studies</title>
+<meta name="description" content="Five case studies of self-updating dashboards built for sales, recruitment and campus-delivery teams, with live demos. All data is fictional.">
 <link rel="stylesheet" href="assets/css/base.css">
 <style>
-  .intro { padding: 40px 0 36px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: start; border-bottom: 1.5px solid var(--ink); }
-  @media (max-width: 860px) { .intro { grid-template-columns: 1fr; padding-top: 32px; } }
-  .intro h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 8vw, 92px); line-height: .92; letter-spacing: -0.035em; margin: 0; }
-  .intro h1 small { display: block; font-size: .34em; font-weight: 600; letter-spacing: -0.01em; color: var(--teal); margin-top: 14px; line-height: 1.15; }
-  .intro p { font-size: 17px; margin: 0 0 12px; max-width: 52ch; }
-  .intro .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .pulse { margin-top: 26px; background: var(--ink); color: var(--paper); border-radius: var(--r-lg); padding: 16px 20px 14px; }
-  .pulse-h { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #A9B7B9; margin-bottom: 10px; }
-  .pulse-h .lb-dot { display: inline-block; }
-  .pulse-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 640px) { .pulse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .pulse-grid div { min-width: 0; }
-  .pulse-grid b { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -0.02em; line-height: 1.1; border-radius: 6px; }
-  .pulse-grid span { font-size: 12.5px; color: #A9B7B9; }
-  .pulse-last { margin-top: 10px; font-size: 13.5px; color: #DCE4E2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid #2E4650; padding-top: 9px; }
-  .pulse-last span { display: inline-block; } .pulse-last span.in { animation: slidein .45s ease-out; }
-  .mini.live-mini { background: var(--ink); position: relative; padding: 0; border-color: var(--ink); overflow: hidden; }
-  .pulse .flash { animation: flashdark 1.6s ease-out; }
-  .live-mini .hv { position: absolute; inset: 0; }
-  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
-  .flow span { background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; }
-  .flow em { font-style: normal; color: var(--marigold); font-weight: 700; }
-  .work { padding: 8px 0; }
-  .proj { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; padding: 36px 0; border-bottom: 1px solid var(--line); align-items: start; }
-  @media (max-width: 860px) { .proj { grid-template-columns: 1fr; gap: 18px; } }
-  .proj h2 { font-family: var(--display); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 0; line-height: 1; }
-  .proj .for { color: var(--ink-2); margin: 8px 0 16px; }
-  .proj dl { display: grid; grid-template-columns: 130px 1fr; gap: 8px 18px; margin: 0 0 18px; max-width: 70ch; }
-  @media (max-width: 560px) { .proj dl { grid-template-columns: 1fr; gap: 2px; } .proj dd { margin-bottom: 8px; } }
-  .proj dt { font-weight: 600; font-size: 14px; }
-  .proj dd { margin: 0; color: var(--ink-2); }
-  .proj .stack { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
-  .proj .stack span { font-size: 12.5px; background: var(--mist); padding: 3px 9px; border-radius: 999px; color: var(--ink-2); }
-  /* mini previews: drawn with CSS, one per project */
-  .mini { aspect-ratio: 4 / 3; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--panel); padding: 18px; display: flex; flex-direction: column; justify-content: center; gap: 9px; text-decoration: none; color: var(--ink); transition: transform .2s; }
-  .mini:hover { transform: translateY(-3px); }
-  .mini .lane { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: center; font-family: var(--display); font-weight: 800; font-size: 13px; color: var(--ink-3); }
-  .mini .lane div { height: 14px; background: #F1F5F1; border-radius: 4px; position: relative; }
-  .mini .lane div b { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 3px; background: var(--teal); }
-  .mini .lane div i { position: absolute; left: 44%; top: -3px; bottom: -3px; width: 2px; background: var(--marigold); }
-  .mini.deck { background: var(--ink); flex-direction: row; align-items: center; justify-content: center; gap: 10px; }
-  .mini.deck span { width: 28%; aspect-ratio: 3 / 4; background: var(--paper); border-radius: 10px; padding: 8px; font-family: var(--display); font-weight: 800; font-size: 19px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .mini.deck span:nth-child(2) { transform: rotateY(25deg); background: #22343C; color: var(--paper); }
-  .mini.deck small { font-family: var(--body); font-weight: 500; font-size: 10px; color: var(--ink-3); }
-  .mini.radar { align-items: center; }
-  .mini.desk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-content: center; }
-  .mini.desk span { height: 34px; border-radius: 6px; background: var(--mist); position: relative; overflow: hidden; }
-  .mini.desk span::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 7px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--teal) var(--w), #D3DCD6 var(--w)); }
-  .setting { padding: 34px 0 6px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 36px; border-bottom: 1px solid var(--line); }
-  .setting h2 { font-family: var(--display); font-size: 28px; margin: 0 0 12px; font-weight: 800; grid-row: span 2; }
-  .setting p { margin: 0 0 14px; max-width: 70ch; font-size: 16px; }
-  .setting p + p { color: var(--ink-2); font-size: 15px; }
-  @media (max-width: 860px) { .setting { grid-template-columns: 1fr; } }
-  .proj dt.p { color: var(--brick); } .proj dt.s { color: #8A5D00; } .proj dt.r { color: var(--teal); }
-  .proj dd { color: var(--ink); }
-  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
-  .how { padding: 40px 0 8px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
-  @media (max-width: 860px) { .how { grid-template-columns: 1fr; gap: 12px; } }
-  .how h2 { font-family: var(--display); font-size: 28px; margin: 0; font-weight: 800; }
-  .how ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 72ch; color: var(--ink-2); }
-  .how li b { color: var(--ink); }
+  /* Landing. One loud thing: the live flow drawing. Everything else is quiet type on white space. */
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 0 0; font-size: 13px; }
+  .nav b { font-weight: 500; }
+  .nav b span { color: var(--ink-3); font-weight: 400; }
+  .nav nav { display: flex; gap: 18px; flex-wrap: wrap; }
+  .nav nav a { color: var(--ink-2); text-decoration: none; }
+  .nav nav a:hover { color: var(--teal); }
+
+  @media (max-width: 640px) { .nav b span { display: none; } .nav nav { gap: 12px; } }
+  .hero { padding: 64px 0 0; }
+  .hero h1 { font-weight: 300; font-size: clamp(30px, 4.2vw, 50px); line-height: 1.06; letter-spacing: -0.03em; margin: 0; max-width: 22ch; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--teal); }
+  .hero p { margin: 18px 0 0; max-width: 56ch; color: var(--ink-2); font-size: 15px; }
+  .flowart { position: relative; height: clamp(260px, 34vw, 380px); margin: 34px 0 0; }
+  .ticker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 20px; align-items: end; border-top: 1px solid var(--line); padding-top: 14px; }
+  .ticker div { min-width: 0; }
+  .ticker b { display: block; font-weight: 400; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; border-radius: 4px; }
+  .ticker span { font-size: 11.5px; color: var(--ink-3); }
+  .ticker .last { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; overflow: hidden; }
+  .ticker .last i { flex: none; }
+  .ticker .last span { color: var(--ink); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker .last span.in { animation: slidein .4s ease-out; }
+  @media (max-width: 860px) { .ticker { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ticker .last { grid-column: 1 / -1; } }
+
+  .sec { margin-top: 88px; }
+  .sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .sec-h h2 { font-weight: 400; font-size: 20px; letter-spacing: -0.01em; margin: 0; }
+  .sec-h p { margin: 0; color: var(--ink-3); font-size: 12.5px; }
+
+  .case-row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; padding: 34px 0; border-bottom: 1px solid var(--line); }
+  @media (max-width: 860px) { .case-row { grid-template-columns: 1fr; gap: 16px; } }
+  .thumb { position: relative; display: block; height: 170px; border-radius: var(--r-lg); background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+  .thumb.dark { background: var(--ink); border-color: var(--ink); }
+  .thumb .art { position: absolute; inset: 14px; }
+  .thumb:hover { border-color: var(--teal); }
+  .case-row h3 { font-weight: 400; font-size: 22px; letter-spacing: -0.015em; margin: 0; }
+  .case-row .tag { color: var(--ink-2); margin: 4px 0 18px; }
+  .prs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 860px) { .prs { grid-template-columns: 1fr; gap: 12px; } }
+  .prs dt { font-size: 11.5px; color: var(--ink-3); margin-bottom: 4px; }
+  .prs dt::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--ink-3); }
+  .prs dt.s::before { background: var(--ink); } .prs dt.r::before { background: var(--teal); }
+  .prs dd { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+  .row-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .stack { font-size: 11.5px; color: var(--ink-3); }
+  .links { display: flex; gap: 8px; }
+
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px; padding-top: 22px; }
+  .how div b { display: block; font-weight: 500; font-size: 13.5px; margin-bottom: 4px; }
+  .how div p { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .foot { margin-top: 80px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--ink-3); }
 </style>
 </head>
 <body>
 <div class="shell">
-  <header class="intro">
-    <div>
-      <h1>Ayush Tiwari<small>MIS and automation for sales and hiring teams</small></h1>
-      <div class="pulse" aria-label="Live activity across the demo dashboards">
-        <div class="pulse-h"><span class="lb-dot" aria-hidden="true"></span>Running live across the five demo dashboards (simulated data)</div>
-        <div class="pulse-grid">
-          <div><b id="p-rev">–</b><span>SMB revenue this month</span></div>
-          <div><b id="p-won">–</b><span>Enterprise deals won</span></div>
-          <div><b id="p-gp">–</b><span>Placement GP</span></div>
-          <div><b id="p-dials">–</b><span>Campus dials today</span></div>
-        </div>
-        <div class="pulse-last" aria-live="polite"><span id="p-last">Starting the feed…</span></div>
-      </div>
-    </div>
-    <div>
-      <p>I turn spreadsheets that people update by hand into dashboards that update themselves and send their own reports. Below are five of them, each written up as a case study with a demo you can click through.</p>
-      <p style="color:var(--ink-2);font-size:15px">These are working recreations of what I've built. All names, clients and figures in them are fictional.</p>
-      <div class="flow" aria-label="Typical pipeline"><span>CRM or database</span><em>→</em><span>Apps Script sync</span><em>→</em><span>Sheets model</span><em>→</em><span>Web dashboard</span><em>→</em><span>Scheduled mail and chat</span></div>
-      <div class="links"><a class="btn" href="command-deck/index.html">Start with the Command Deck</a><a class="btn ghost" href="https://github.com/ayushtiwari-RevOps/ayushtiwari-revops" id="gh-link">View the code on GitHub</a><a class="btn ghost" href="https://www.linkedin.com/in/ayushtiwari-revops/">LinkedIn</a></div>
-    </div>
+  <header class="nav">
+    <b>Ayush Tiwari <span>MIS and automation</span></b>
+    <nav aria-label="Primary"><a href="#work">Case studies</a><a href="https://github.com/ayushtiwari-RevOps/ayushtiwari-revops">GitHub</a><a href="https://www.linkedin.com/in/ayushtiwari-revops/">LinkedIn</a></nav>
   </header>
 
-  <main class="work">
-    <section class="setting">
-      <h2>Where these come from</h2>
-      <p>I run MIS and automation for the sales, enterprise and recruitment teams of a hiring and education business. Every project below started the same way: a team tracking its work in Google Sheets by hand, and a leader who couldn't see the numbers until it was too late to act on them.</p>
-      <p>Each project follows the same arc, from the problem to what I built to the result. Open a demo and it starts with the case study, followed by a few things to try.</p>
-    </section>
-    <div id="projects"></div>
-  </main>
-
-  <section class="how">
-    <h2>How I build</h2>
-    <ul>
-      <li><b>I start from the sheet people already use.</b> The dashboard copies their columns and their vocabulary, so it gets adopted.</li>
-      <li><b>I agree the rules before writing code.</b> GST treatment, cycle boundaries, attribution and what counts as a duplicate get written down and signed off first.</li>
-      <li><b>When an API isn't available, a scheduled report is enough.</b> A Metabase or CRM email parsed every hour is a reliable feed.</li>
-      <li><b>The dashboard sends the update itself.</b> Chat posts, weekly mails and PDFs go out automatically, so people don't have to remember to check.</li>
-      <li><b>I flag discrepancies instead of fixing them quietly.</b> Every total ties back to the source system.</li>
-    </ul>
+  <section class="hero" aria-labelledby="hero-h">
+    <h1 id="hero-h">Manual sheets in. <em>Self&#8209;updating dashboards</em> out.</h1>
+    <p>I build the MIS behind sales and hiring teams. Each project below began as a team updating Google Sheets by hand. It became a live dashboard that also sends its own reports.</p>
+    <div class="flowart" data-hero="flow" role="img" aria-label="Live drawing: activity from hand-updated sheets flows into four dashboards, which feed the Command Deck"></div>
+    <div class="ticker" aria-label="Live activity across the demos (simulated data)">
+      <div><b id="p-rev">–</b><span>SMB revenue this month</span></div>
+      <div><b id="p-won">–</b><span>Enterprise deals won</span></div>
+      <div><b id="p-gp">–</b><span>Placement GP</span></div>
+      <div><b id="p-dials">–</b><span>Campus dials today</span></div>
+      <div class="last" aria-live="polite"><i class="lb-dot" aria-hidden="true"></i><span id="p-last">Simulated live feed starting</span></div>
+    </div>
   </section>
 
-  <p class="footer-note">Built with HTML, CSS and plain JavaScript, with no frameworks. The demo data comes from a fixed seed in <code>assets/js/data.js</code>, so every dashboard shows the same fictional business. A simulated feed in <code>assets/js/live.js</code> keeps it moving.</p>
+  <section class="sec" id="work" aria-labelledby="work-h">
+    <div class="sec-h"><h2 id="work-h">Five case studies</h2><p>Each one covers the problem, what I built and the result. Names, clients and figures are fictional.</p></div>
+    <div id="projects"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="how-h">
+    <div class="sec-h"><h2 id="how-h">How I build</h2><p>The same five habits behind every project</p></div>
+    <div class="how">
+      <div><b>Start from the sheet people use</b><p>The dashboard keeps their columns and their vocabulary, so the team actually adopts it.</p></div>
+      <div><b>Agree the rules before the code</b><p>GST treatment, cycle boundaries, attribution and what counts as a duplicate are written down and signed off first.</p></div>
+      <div><b>Use a scheduled report as the feed</b><p>When there's no API, a Metabase or CRM email parsed every hour is a reliable data feed.</p></div>
+      <div><b>Let the dashboard send the update</b><p>Chat posts, weekly mails and PDFs go out on schedule, so nobody has to remember to check.</p></div>
+      <div><b>Flag discrepancies instead of fixing them quietly</b><p>Every total ties back to its source system.</p></div>
+    </div>
+  </section>
+
+  <footer class="foot"><span>Plain HTML, CSS and JavaScript. The demo data comes from a fixed seed, and a simulated feed keeps it moving.</span><span>Ayush Tiwari, Gurugram</span></footer>
 </div>
+
 <script src="assets/js/data.js"></script>
 <script src="assets/js/cases.js"></script>
 <script src="assets/js/live.js"></script>
 <script>
 {
-const HERO = { 'command-deck': 'deck', 'sales-brain': 'brain', 'revenue-arena': 'arena', 'talent-radar': 'radar', 'delivery-desk': 'desk' };
+const ART = { 'command-deck': 'orbit', 'sales-brain': 'stream', 'revenue-arena': 'race', 'talent-radar': 'radar', 'delivery-desk': 'wave' };
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 document.getElementById('projects').innerHTML = CASES.map(c => `
-  <article class="proj">
-    <a class="mini live-mini" href="${c.path}" aria-label="Open the ${esc(c.name)} demo"><div class="hv" data-hero="${HERO[c.id]}"></div></a>
+  <article class="case-row">
+    <a class="thumb ${c.id === 'command-deck' ? 'dark' : ''}" href="${c.path}" aria-label="Open the ${esc(c.name)} demo"><div class="art" data-hero="${ART[c.id]}" ${c.id === 'command-deck' ? 'data-dark="1"' : ''}></div></a>
     <div>
-      <h2>${esc(c.name)}</h2>
-      <p class="for">${esc(c.tagline)}</p>
-      <dl>
-        <dt class="p">The problem</dt><dd>${esc(c.problemShort)}</dd>
-        <dt class="s">What I built</dt><dd>${esc(c.solutionShort)}</dd>
-        <dt class="r">The result</dt><dd>${esc(c.outcomeShort)}</dd>
+      <h3>${esc(c.name)}</h3>
+      <p class="tag">${esc(c.tagline)}</p>
+      <dl class="prs">
+        <div><dt class="p">The problem</dt><dd>${esc(c.problemShort)}</dd></div>
+        <div><dt class="s">What I built</dt><dd>${esc(c.solutionShort)}</dd></div>
+        <div><dt class="r">The result</dt><dd>${esc(c.outcomeShort)}</dd></div>
       </dl>
-      <div class="stack">${c.stack.map(x => `<span>${esc(x)}</span>`).join('')}</div>
-      <div class="cta"><a class="btn" href="${c.path}">Open the live demo</a><a class="btn ghost" href="${c.path}#case">Read the full case study</a></div>
+      <div class="row-foot"><span class="stack">${c.stack.map(esc).join(' / ')}</span>
+        <span class="links"><a class="btn" href="${c.path}">Open the live demo</a><a class="btn ghost" href="${c.path}#case">Read the case study</a></span></div>
     </div>
   </article>`).join('');
 Live.mountHeroes();
@@ -146,7 +129,7 @@ function pulse(ev) {
   el('p-won').textContent = D.lakh(B.aes.reduce((s, a) => s + a.achieved, 0));
   el('p-gp').textContent = D.lakh(T.recruiters.reduce((s, r) => s + r.gp, 0));
   el('p-dials').textContent = X.interns.reduce((s, i) => s + i.dials, 0).toLocaleString('en-IN');
-  Live.tweenStats(document, '.pulse-grid b');
+  Live.tweenStats(document, '.ticker b');
   if (ev && ev.text) { const s = el('p-last'); s.textContent = ev.text; s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }
 }
 pulse(); Live.on(pulse); Live.start({ every: 1800 });
