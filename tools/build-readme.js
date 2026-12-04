@@ -5,12 +5,16 @@ global.window = {};
 require(path.join(__dirname, '..', 'assets', 'js', 'cases.js'));
 const C = window.CASES;
 const li = a => a.map(x => `- ${x}`).join('\n');
-const repoUser = process.env.GH_USER || '<your-github-username>';
-const out = `# Operations dashboards: four case studies
+const SITE = process.env.SITE_URL || 'https://ayushtiwari-revops.github.io/ayushtiwari-revops/';
+const out = `# Hi, I'm Ayush
+
+I work on MIS and automation for sales and hiring teams. I take Google Sheets that people update by hand and turn them into dashboards that update themselves and send their own reports. Below are four case studies, each with a demo you can click through.
+
+## Operations dashboards: four case studies
 
 These are interactive recreations of the MIS dashboards and automations I built for sales, recruitment and campus-delivery teams. Each one started as a team updating Google Sheets by hand and ended as a live view that also sends its own reports.
 
-**Live demos:** https://${repoUser}.github.io/ops-dashboards-portfolio/
+**Live demos:** ${SITE}
 
 > All people, companies, clients, targets, rates and amounts are fictional, generated from a fixed seed in \`assets/js/data.js\`. No employer data, code or branding is included. The business rules are real in shape, but every threshold and figure has been changed.
 
