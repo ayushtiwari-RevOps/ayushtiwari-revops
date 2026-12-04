@@ -1,8 +1,8 @@
 # Hi, I'm Ayush
 
-I work on MIS and automation for sales and hiring teams. I take Google Sheets that people update by hand and turn them into dashboards that update themselves and send their own reports. Below are four case studies, each with a demo you can click through.
+I work on MIS and automation for sales and hiring teams. I take Google Sheets that people update by hand and turn them into dashboards that update themselves and send their own reports. Below are five case studies, each with a demo you can click through.
 
-## Operations dashboards: four case studies
+## Operations dashboards: five case studies
 
 These are interactive recreations of the MIS dashboards and automations I built for sales, recruitment and campus-delivery teams. Each one started as a team updating Google Sheets by hand and ended as a live view that also sends its own reports.
 
@@ -13,6 +13,7 @@ These are interactive recreations of the MIS dashboards and automations I built 
 | | The problem | What I built | The result |
 |---|---|---|---|
 | **[Command Deck](command-deck/index.html)** | The business head ran four businesses from four dashboards and several sheets. Numbers didn't always agree, so his time went on finding figures instead of acting on them. | One flip card per team, with the headline number on the front and the breakdown on the back. Rules pick out three things to look at each morning. | One link replaces the round of dashboards. Every card matches its source dashboard exactly, so nobody argues about whose number is right. |
+| **[Sales Brain](sales-brain/index.html)** | Two sales businesses tracked deals and meetings in separate team sheets. Meetings were credited to whoever booked them, internal reviews counted as client meetings, and the team total counted a three-person meeting three times. | A single dashboard with a toggle between the two businesses. Enterprise account executives are measured against their own monthly commitments, recruitment sales on meetings held, and every meeting counts once, credited to the people who actually attended. | Leadership sees both sales teams in one place, with meeting counts they trust. The weighted forecast shows by mid-month who will miss their commitment. |
 | **[Revenue Arena](revenue-arena/index.html)** | Six team leads each kept their own revenue sheet and updated it by hand after every payment. Reps couldn't see where they stood, and incentives and leaderboards were rebuilt by hand every cycle. | A live leaderboard that pulls payments from the CRM. It converts them to GST-exclusive revenue and ranks reps against cycle targets with a pace line. It also calculates incentives and sends the team's routine reports by itself. | Payments appear on the leaderboard without anyone updating a sheet. Daily chat posts and end-of-cycle performance mails now go out automatically. |
 | **[Talent Radar](talent-radar/index.html)** | Each delivery lead tracked daily activity, interviews and placements in separate sheets. Nobody could see gross profit against target until the month ended, and recruiters never saw their own numbers. | A dashboard showing each pod's gross profit against target, the hiring funnel and per-recruiter scorecards. Incentive rules run for each hiring model, and every recruiter gets a weekly PDF scorecard by email. | Leads see their pod live and the business head sees all pods side by side. Every recruiter now gets their own numbers, including the gap to target, every Monday without anyone compiling them. |
 | **[Delivery Desk](delivery-desk/index.html)** | About 15 interns called colleges every day for employer campaigns, but nobody could see how many calls were made. Leads were split up by hand, and there was no way to check that missed calls were followed up. | A CRM that checks uploads against a template and removes duplicates, then assigns leads round robin. It logs every dial against a campaign and confirms each unanswered call got a follow-up email. Leads can add and remove interns without ops. | The team lead and the VP see dials, connects and registrations for every intern each day. Lead assignment and intern changes no longer need ops. |
@@ -35,8 +36,8 @@ These are interactive recreations of the MIS dashboards and automations I built 
 - **Team heads (indirectly):** Their card shows exactly what their own dashboard shows, so there's no second version of their numbers.
 
 **What I built**
-- A deck of cards, one per business. The front shows a single headline number, a pace bar and a verdict: ahead, slightly behind or behind.
-- Flipping a card shows the breakdown, such as Sales against account management, the split by team or by pod, the funnel, and today's activity on the floor.
+- A deck of four cards, one per business. The front shows a single headline number, a pace bar and a verdict: ahead, slightly behind or behind.
+- Flipping a card shows the breakdown, such as Sales against account management, the split by team or by pod, the enterprise pipeline, the funnel, and today's activity on the floor.
 - A small rules engine writes "today's three things". These are the biggest gap to pace, the pod furthest behind, and any process risk such as unsent follow-ups.
 
 **Rules agreed with the team before building**
@@ -54,6 +55,48 @@ These are interactive recreations of the MIS dashboards and automations I built 
 **What's next:** A forecast view for the business head only; Cards for the content QA and learning teams.
 
 **Built with:** Google Apps Script, HTML Service, Shared data layer
+
+---
+
+## Sales Brain
+
+*One sales view across enterprise sales and recruitment sales.* · [Live demo](sales-brain/index.html) · [Case study in the demo](sales-brain/index.html#case)
+
+**Context.** The business head runs two sales motions. About ten enterprise account executives sell large hiring and branding deals, and a small recruitment-sales team books meetings with hiring managers. Each team kept its own tracker, with its own idea of what counts.
+
+**What was going wrong**
+- Enterprise performance was measured against a top-down target. Account executives felt more accountable to the commitment they set themselves each month.
+- A meeting was credited to whoever booked it, even if a colleague ran it. Internal reviews and one-to-ones were counted as client meetings.
+- Team totals double-counted any meeting attended by more than one account executive.
+- There was no forward view, so a missed commitment only showed up at month end.
+
+**Who uses it**
+- **Business head:** Are both sales teams on track, and who is going to miss their commitment?
+- **Enterprise sales head:** Which deals are stuck, and who needs help this week?
+- **Recruitment sales head:** Is the team holding enough meetings, and are the new joiners ramping up?
+
+**What I built**
+- An overview with a business toggle. Enterprise shows commitment, won revenue, gap, open pipeline and meetings held for each account executive. Recruitment shows meetings against target, with a lower target for new joiners.
+- A pipeline board by stage, showing open and weighted value and the win rate.
+- A transparent meeting-count rule, with a worked example on the page so anyone can check it.
+- A forecast for the business head only: won revenue plus stage-weighted pipeline for each account executive, compared with their commitment.
+
+**Rules agreed with the team before building**
+- Only completed client meetings count. No-shows, reschedules, cancellations and internal meetings are excluded.
+- Credit goes to everyone who owned or attended the meeting, but the team total counts each meeting once.
+- Enterprise is measured against each account executive's monthly commitment. Recruitment sales has a meeting target only.
+- The forecast weights open deals by stage: Discovery 20%, Proposal 45% and Negotiation 70%.
+
+**How data flows:** Team trackers and CRM export → Apps Script consolidation → Meeting de-duplication → Web dashboard with role views → Command Deck card
+
+**Result**
+- Both sales teams in one view, behind a single toggle.
+- Meeting counts are now credited to who attended, with no internal meetings and no double counting. The worked example settles disagreements.
+- Commitment risk shows up by mid-month through the forecast, not at month end.
+
+**What's next:** Pulling meeting data straight from the calendar instead of the tracker; A deal-ageing alert for stuck opportunities.
+
+**Built with:** Google Apps Script, Google Sheets, CRM export, HTML Service
 
 ---
 
@@ -197,7 +240,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 node tools/build-readme.js    # regenerate this README after editing assets/js/cases.js
 ```
 
-Built with HTML, CSS and plain JavaScript, with no frameworks.
+Built with HTML, CSS and plain JavaScript, with no frameworks. The demos run a simulated live feed (`assets/js/live.js`), so payments, dials, interviews and deals keep arriving while you watch.
 
 ---
 

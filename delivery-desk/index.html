@@ -44,8 +44,9 @@
       <h1>Delivery Desk</h1>
       <p class="sub">A calling CRM for interns who phone college placement officers about employer campaigns. Start with the case study below, then try the live demo.</p>
     </div>
-    <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
+    <div class="topbar-right"><div class="hero-vis" data-hero="desk"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
+  <div id="live-bar"></div>
 
   <div id="case-root" data-case="delivery-desk"></div>
 
@@ -136,6 +137,7 @@
 
 <script src="../assets/js/data.js"></script>
 <script src="../assets/js/cases.js"></script>
+<script src="../assets/js/live.js"></script>
 <script>
 const D = Demo, X = D.delivery;
 const $ = s => document.querySelector(s);
@@ -162,7 +164,7 @@ function renderToday() {
   const list = [...X.interns].sort((a, b) => sortKey === 'gap' ? (b.dnpUniqueTPOs - b.followUps) - (a.dnpUniqueTPOs - a.followUps) : b[sortKey] - a[sortKey]);
   $('#tiles').innerHTML = list.map(i => {
     const g = i.dnpUniqueTPOs - i.followUps;
-    return `<div class="tile"><h3>${i.name}</h3><div class="role">${i.role}, ${campName(i.campaign).split(' ').slice(0, 2).join(' ')}</div>
+    return `<div class="tile" data-who="${i.name}"><h3>${i.name}</h3><div class="role">${i.role}, ${campName(i.campaign).split(' ').slice(0, 2).join(' ')}</div>
       <div class="m"><span>Dials</span><div class="meter"><span class="${meterCls(i.dials, X.DIAL_TARGET)}" style="width:${Math.min(100, i.dials / X.DIAL_TARGET * 100)}%"></span></div><span class="num">${i.dials}/${X.DIAL_TARGET}</span></div>
       <div class="m"><span>Connects</span><div class="meter"><span class="${meterCls(i.connected, X.CONNECT_TARGET)}" style="width:${Math.min(100, i.connected / X.CONNECT_TARGET * 100)}%"></span></div><span class="num">${i.connected}/${X.CONNECT_TARGET}</span></div>
       <div class="foot"><span>${i.regs} registrations</span><span>${g > 0 ? `<span class="pill ${g > 8 ? 'bad' : 'mid'}">${g} follow-ups pending</span>` : '<span class="pill ok">Follow-ups done</span>'}</span></div></div>`;
@@ -258,6 +260,8 @@ $('#add-form').onsubmit = e => {
 };
 function refresh() { renderToday(); renderPick(); renderTeam(); renderCampaigns(); $('#l-intern').innerHTML = X.interns.map(i => `<option>${i.name}</option>`).join(''); }
 refresh();
+Live.on(ev => { renderToday(); renderCampaigns(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
+Live.start({ areas: ['delivery'], bar: $('#live-bar'), every: 1800 });
 </script>
 <script src="../assets/js/case.js"></script>
 </body>

@@ -5,12 +5,13 @@ global.window = {};
 require(path.join(__dirname, '..', 'assets', 'js', 'cases.js'));
 const C = window.CASES;
 const li = a => a.map(x => `- ${x}`).join('\n');
+const WORDS = ['zero','one','two','three','four','five','six','seven','eight'];
 const SITE = process.env.SITE_URL || 'https://ayushtiwari-revops.github.io/ayushtiwari-revops/';
 const out = `# Hi, I'm Ayush
 
-I work on MIS and automation for sales and hiring teams. I take Google Sheets that people update by hand and turn them into dashboards that update themselves and send their own reports. Below are four case studies, each with a demo you can click through.
+I work on MIS and automation for sales and hiring teams. I take Google Sheets that people update by hand and turn them into dashboards that update themselves and send their own reports. Below are ${WORDS[C.length]} case studies, each with a demo you can click through.
 
-## Operations dashboards: four case studies
+## Operations dashboards: ${WORDS[C.length]} case studies
 
 These are interactive recreations of the MIS dashboards and automations I built for sales, recruitment and campus-delivery teams. Each one started as a team updating Google Sheets by hand and ended as a live view that also sends its own reports.
 
@@ -62,7 +63,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 node tools/build-readme.js    # regenerate this README after editing assets/js/cases.js
 \`\`\`
 
-Built with HTML, CSS and plain JavaScript, with no frameworks.
+Built with HTML, CSS and plain JavaScript, with no frameworks. The demos run a simulated live feed (\`assets/js/live.js\`), so payments, dials, interviews and deals keep arriving while you watch.
 
 ---
 

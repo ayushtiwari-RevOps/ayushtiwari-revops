@@ -51,8 +51,9 @@
       <h1>Revenue Arena</h1>
       <p class="sub">A revenue leaderboard for a sales and account management floor of about 60 people. Start with the case study below, then try the live demo.</p>
     </div>
-    <span class="demo-flag">Fictional demo data, snapshot 20 Nov 2026</span>
+    <div class="topbar-right"><div class="hero-vis" data-hero="arena"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
+  <div id="live-bar"></div>
 
   <div id="case-root" data-case="revenue-arena"></div>
 
@@ -170,6 +171,7 @@
 
 <script src="../assets/js/data.js"></script>
 <script src="../assets/js/cases.js"></script>
+<script src="../assets/js/live.js"></script>
 <script>
 const D = Demo, R = D.revenue;
 const $ = s => document.querySelector(s);
@@ -215,7 +217,7 @@ function renderBoard() {
     reps.map((r, i) => {
       const rel = r.ach / pace;
       const cls = rel >= 1 ? '' : rel >= 0.6 ? 'behind' : 'low';
-      return `<div class="lane">
+      return `<div class="lane" data-who="${r.name}">
         <span class="rank">${i + 1}</span>
         <span class="who"><b>${r.name}</b><span>${r.team}${r.isNew ? ', new joiner' : ''}</span></span>
         <span class="c-track"><div class="track" role="img" aria-label="${D.pct(r.ach)} of target">
@@ -244,7 +246,7 @@ function renderAM() {
     rows.map(r => {
       const a = r.rev / r.target, proj = r.rev / D.DAY * D.MONTH_DAYS;
       const st = proj >= r.target ? ['ok', 'On track'] : proj >= r.target * 0.8 ? ['mid', 'Needs push'] : ['bad', 'At risk'];
-      return `<tr><td>${r.name}</td><td>${r.team}</td><td class="num">${D.lakh(r.target)}</td><td class="num">${D.lakh(r.rev)}</td><td class="num"><b>${D.pct(a)}</b></td><td class="num">${D.lakh(Math.max(0, r.target - r.rev))}</td><td class="num">${D.lakh(proj)}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+      return `<tr data-who="${r.name}"><td>${r.name}</td><td>${r.team}</td><td class="num">${D.lakh(r.target)}</td><td class="num">${D.lakh(r.rev)}</td><td class="num"><b>${D.pct(a)}</b></td><td class="num">${D.lakh(Math.max(0, r.target - r.rev))}</td><td class="num">${D.lakh(proj)}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
     }).join('') + '</tbody>';
 }
 
@@ -280,7 +282,7 @@ function renderActivity(group = 'rep') {
     rows = teams.map(t => { const rs = all.filter(r => r.team === t.name); return { name: t.name, kind: rs[0].kind, dials: sum(rs, 'dials'), connected: sum(rs, 'connected'), talkMin: sum(rs, 'talkMin'), pipeline: sum(rs, 'pipeline') }; });
   } else rows = [...all].sort((a, b) => b.talkMin - a.talkMin);
   $('#act-table').innerHTML = `<thead><tr><th>${group === 'tl' ? 'Team' : 'Person'}</th><th>Function</th><th class="num">Dials</th><th class="num">Unique connected</th><th class="num">Connect rate</th><th class="num">Talk time</th><th class="num">New pipeline</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${r.name}${group === 'rep' ? `<br><span style="color:var(--ink-3);font-size:12.5px">${r.team}</span>` : ''}</td><td>${r.kind}</td><td class="num">${r.dials}</td><td class="num">${r.connected}</td><td class="num">${D.pct(r.connected / r.dials)}</td><td class="num">${hm(r.talkMin)}</td><td class="num">${r.pipeline}</td></tr>`).join('') + '</tbody>';
+    rows.map(r => `<tr data-who="${r.name}"><td>${r.name}${group === 'rep' ? `<br><span style="color:var(--ink-3);font-size:12.5px">${r.team}</span>` : ''}</td><td>${r.kind}</td><td class="num">${r.dials}</td><td class="num">${r.connected}</td><td class="num">${D.pct(r.connected / r.dials)}</td><td class="num">${hm(r.talkMin)}</td><td class="num">${r.pipeline}</td></tr>`).join('') + '</tbody>';
 }
 document.querySelectorAll('#act-seg button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#act-seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderActivity(b.dataset.g);
@@ -338,6 +340,8 @@ function renderAuto() {
 
 function renderAll() { renderBoard(); renderAM(); renderTL(); renderActivity(document.querySelector('#act-seg [aria-pressed="true"]').dataset.g); renderPayments(); renderAuto(); }
 recompute(); renderAll();
+Live.on(ev => { renderAll(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
+Live.start({ areas: ['revenue'], bar: $('#live-bar') });
 </script>
 <script src="../assets/js/case.js"></script>
 </body>

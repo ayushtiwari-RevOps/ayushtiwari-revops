@@ -16,9 +16,9 @@
   .brief .date { color: #A9B7B9; font-size: 13px; }
   .brief ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 16px; max-width: 75ch; }
   .brief li::marker { color: var(--marigold); font-family: var(--display); font-weight: 800; }
-  .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; perspective: 1600px; }
+  .deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; perspective: 1600px; }
   @media (max-width: 980px) { .deck { grid-template-columns: 1fr; } }
-  .card { position: relative; min-height: 480px; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; color: inherit; }
+  .card { position: relative; min-height: 440px; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; color: inherit; }
   .card .inner { position: absolute; inset: 0; transition: transform .7s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
   .card[aria-pressed="true"] .inner { transform: rotateY(180deg); }
   .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 22px 24px; display: flex; flex-direction: column; overflow: hidden; }
@@ -51,6 +51,8 @@
   .chip-t:hover { background: #22343C; }
   .chip-t[aria-pressed="true"] { background: #7FC4BD; color: var(--ink); }
   .case { margin-bottom: 18px; }
+  .livebar { background: #22343C; border: 1px solid #3A4B52; }
+  .hero-vis { background: #22343C; border: 1px solid #3A4B52; }
 </style>
 </head>
 <body>
@@ -61,8 +63,9 @@
       <h1>Command Deck</h1>
       <p class="sub">One page that gives the business head every team's numbers. Start with the case study below, then try the live demo.</p>
     </div>
-    <span class="demo-flag">Fictional demo data, 20 Nov 2026</span>
+    <div class="topbar-right"><div class="hero-vis" data-hero="deck"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
+  <div id="live-bar"></div>
 
   <div id="case-root" data-case="command-deck"></div>
 
@@ -78,92 +81,108 @@
 
 <script src="../assets/js/data.js"></script>
 <script src="../assets/js/cases.js"></script>
+<script src="../assets/js/live.js"></script>
 <script>
-const D = Demo, R = D.revenue, T = D.talent, X = D.delivery;
+{
+const D = Demo, R = D.revenue, T = D.talent, X = D.delivery, B = D.brain;
 const pace = D.DAY / D.MONTH_DAYS;
 const verdict = v => v >= pace ? ['ok', 'Ahead of pace'] : v >= pace * 0.85 ? ['mid', 'Slightly behind pace'] : ['bad', 'Behind pace'];
+const W = { Discovery: 0.2, Proposal: 0.45, Negotiation: 0.7 };
 
-// --- Revenue (whole month, not cycle-wise) ---
-const sales = R.monthSales(), am = R.monthAM(), rev = sales + am;
-const revT = R.monthTargetSales() + R.monthTargetAM();
-const floor = [...R.salesReps, ...R.amReps];
-const teamSplit = [...R.salesTeams, ...R.amTeams].map(t => {
-  const s = R.salesReps.filter(r => r.team === t.name).reduce((a, r) => a + r.byCycle['2026-11-C1'] + r.byCycle['2026-11-C2'], 0);
-  const m = R.amReps.filter(r => r.team === t.name).reduce((a, r) => a + r.rev, 0);
-  return [t.name, s + m];
-});
+function compute() {
+  // Revenue Arena: whole month, not cycle-wise
+  const sales = R.monthSales(), am = R.monthAM(), rev = sales + am;
+  const revT = R.monthTargetSales() + R.monthTargetAM();
+  const floor = [...R.salesReps, ...R.amReps];
+  const teamSplit = [...R.salesTeams, ...R.amTeams].map(t => {
+    const s = R.salesReps.filter(r => r.team === t.name).reduce((a, r) => a + r.byCycle['2026-11-C1'] + r.byCycle['2026-11-C2'], 0);
+    const m = R.amReps.filter(r => r.team === t.name).reduce((a, r) => a + r.rev, 0);
+    return [t.name, s + m];
+  });
+  // Talent Radar
+  const pods = T.pods.map(p => ({ p, t: T.podTotals(p) }));
+  const perm = pods.filter(x => x.p.type === 'Perm');
+  const permGP = perm.reduce((a, x) => a + x.t.gp, 0), permT = perm.reduce((a, x) => a + x.p.target, 0);
+  const crest = pods.find(x => x.p.id === 'crest');
+  // Delivery Desk
+  const dials = X.interns.reduce((a, i) => a + i.dials, 0), conns = X.interns.reduce((a, i) => a + i.connected, 0);
+  const dialT = X.interns.length * X.DIAL_TARGET;
+  const fuGap = X.interns.reduce((a, i) => a + i.dnpUniqueTPOs - i.followUps, 0);
+  // Sales Brain
+  const commit = B.aes.reduce((s, a) => s + a.commit, 0), won = B.aes.reduce((s, a) => s + a.achieved, 0);
+  const open = B.deals.filter(d => W[d.stage]);
+  const recDone = B.recReps.reduce((s, r) => s + r.done, 0);
 
-// --- Talent ---
-const pods = T.pods.map(p => ({ p, t: T.podTotals(p) }));
-const perm = pods.filter(x => x.p.type === 'Perm');
-const permGP = perm.reduce((a, x) => a + x.t.gp, 0), permT = perm.reduce((a, x) => a + x.p.target, 0);
-const crest = pods.find(x => x.p.id === 'crest');
-const staffV = (crest.t.joiners + crest.t.bulkCounted) / crest.p.targetJoiners;
+  const cards = [
+    { src: 'Revenue Arena', title: 'SMB revenue, November', link: '../revenue-arena/index.html',
+      v: rev / revT, num: D.lakh(rev), sub: `of ${D.lakh(revT)} target, ex-GST`,
+      back: `<dl><dt>Achievement</dt><dd>${D.pct(rev / revT)}</dd><dt>Where we should be (day ${D.DAY})</dt><dd>${D.pct(pace)}</dd><dt>Gap to target</dt><dd>${D.lakh(revT - rev)}</dd><dt>Needed per remaining day</dt><dd>${D.lakh((revT - rev) / (D.MONTH_DAYS - D.DAY))}</dd></dl>
+        <h4>Sales vs account management</h4><div class="split"><span style="flex:${sales};background:var(--teal)"></span><span style="flex:${am};background:var(--marigold)"></span></div>
+        <dl style="margin-top:4px"><dt>Sales</dt><dd>${D.lakh(sales)}</dd><dt>Account management</dt><dd>${D.lakh(am)}</dd></dl>
+        <h4>By team</h4><dl>${teamSplit.map(([n, v]) => `<dt>${n}</dt><dd>${D.lakh(v)}</dd>`).join('')}</dl>
+        <h4>Floor today</h4><dl><dt>Dials, unique connects</dt><dd>${floor.reduce((a, r) => a + r.dials, 0).toLocaleString('en-IN')}, ${floor.reduce((a, r) => a + r.connected, 0)}</dd></dl>` },
+    { src: 'Sales Brain', title: 'Enterprise and recruitment sales', link: '../sales-brain/index.html',
+      v: won / commit, num: D.lakh(won), sub: `won of ${D.lakh(commit)} committed by account executives`,
+      back: `<dl><dt>Against commitments</dt><dd>${D.pct(won / commit)}</dd><dt>Open pipeline</dt><dd>${D.lakh(open.reduce((s, d) => s + d.value, 0))}</dd><dt>Weighted pipeline</dt><dd>${D.lakh(open.reduce((s, d) => s + d.value * W[d.stage], 0))}</dd><dt>Projected month end</dt><dd>${D.lakh(won + open.reduce((s, d) => s + d.value * W[d.stage], 0))}</dd></dl>
+        <h4>Recruitment sales</h4><dl><dt>Meetings held</dt><dd>${recDone} / ${B.REC_TEAM_TARGET}</dd><dt>Projected month end</dt><dd>${Math.round(recDone / D.DAY * D.MONTH_DAYS)}</dd></dl>
+        <h4>Account executives at risk</h4><dl>${B.aes.filter(a => a.achieved / a.commit < pace * 0.7).slice(0, 4).map(a => `<dt>${a.name}</dt><dd>${D.pct(a.achieved / a.commit)}</dd>`).join('') || '<dt>None right now</dt><dd></dd>'}</dl>` },
+    { src: 'Talent Radar', title: 'Recruitment delivery', link: '../talent-radar/index.html',
+      v: permGP / permT, num: D.lakh(permGP), sub: `permanent-hiring GP of ${D.lakh(permT)}`,
+      back: `<h4>Pods vs target</h4><dl>${perm.map(x => `<dt>${x.p.name}, led by ${x.p.lead}</dt><dd>${D.lakh(x.t.gp)} / ${D.lakh(x.p.target)}</dd>`).join('')}
+        <dt>Crest (staffing)</dt><dd>${crest.t.joiners + crest.t.bulkCounted} / ${crest.p.targetJoiners} joiners</dd></dl>
+        <h4>Funnel this month</h4><dl><dt>CVs shared</dt><dd>${pods.reduce((a, x) => a + x.t.cvs, 0)}</dd><dt>Interviews done</dt><dd>${pods.reduce((a, x) => a + x.t.attended, 0)}</dd><dt>Offers</dt><dd>${pods.reduce((a, x) => a + x.t.offers, 0)}</dd><dt>Joiners</dt><dd>${pods.reduce((a, x) => a + x.t.joiners, 0)}</dd></dl>` },
+    { src: 'Delivery Desk', title: 'Campus calling, today', link: '../delivery-desk/index.html',
+      v: dials / dialT, num: dials.toLocaleString('en-IN'), sub: `dials of ${dialT.toLocaleString('en-IN')} target, ${X.interns.length} interns`, day: true,
+      back: `<dl><dt>Unique connects</dt><dd>${conns} / ${X.interns.length * X.CONNECT_TARGET}</dd><dt>Connect rate</dt><dd>${D.pct(conns / dials)}</dd><dt>Registrations driven</dt><dd>${X.interns.reduce((a, i) => a + i.regs, 0)}</dd><dt>Follow-up emails pending</dt><dd>${fuGap}</dd></dl>
+        <h4>Live campaigns</h4><dl>${X.campaigns.filter(c => c.live).map(c => `<dt>${c.name}</dt><dd>${c.regs.toLocaleString('en-IN')}</dd>`).join('')}</dl>` },
+  ];
+  cards.forEach(c => { c.vd = c.day ? (c.v >= 1 ? ['ok', 'Floor target met'] : c.v >= 0.85 ? ['mid', 'Close to the floor target'] : ['bad', 'Below the floor target']) : verdict(c.v); c.mark = c.day ? 1 : pace; });
 
-// --- Delivery ---
-const dials = X.interns.reduce((a, i) => a + i.dials, 0), conns = X.interns.reduce((a, i) => a + i.connected, 0);
-const dialT = X.interns.length * X.DIAL_TARGET;
-const fuGap = X.interns.reduce((a, i) => a + i.dnpUniqueTPOs - i.followUps, 0);
+  // rule-generated brief
+  const items = [];
+  items.push(`SMB revenue is at ${D.pct(rev / revT)} with ${D.MONTH_DAYS - D.DAY} days left. Closing the month needs ${D.lakh((revT - rev) / (D.MONTH_DAYS - D.DAY))} a day, against a current run rate of ${D.lakh(rev / D.DAY)} a day.`);
+  const worstPod = [...perm].sort((a, b) => a.t.gp / a.p.target - b.t.gp / b.p.target)[0];
+  items.push(`${worstPod.p.name} is the furthest behind of the permanent-hiring pods, at ${D.pct(worstPod.t.gp / worstPod.p.target)} of its ${D.lakh(worstPod.p.target)} target. It's worth a check-in with ${worstPod.p.lead}.`);
+  const risk = B.aes.filter(a => a.achieved / a.commit < pace * 0.7);
+  items.push(fuGap > 60
+    ? `Interns have ${fuGap} follow-up emails pending after unanswered calls. This usually means calls are being logged without the follow-up being done.`
+    : `${risk.length} account executives are well behind their commitment, led by ${risk[0] ? risk[0].name : 'no one'}.`);
+  return { cards, items };
+}
 
-const cards = [
-  {
-    src: 'Revenue Arena', title: 'SMB revenue, November', link: '../revenue-arena/index.html',
-    v: rev / revT, num: D.lakh(rev), sub: `of ${D.lakh(revT)} target, ex-GST`,
-    back: `<dl><dt>Achievement</dt><dd>${D.pct(rev / revT)}</dd><dt>Where we should be (day ${D.DAY})</dt><dd>${D.pct(pace)}</dd><dt>Gap to target</dt><dd>${D.lakh(revT - rev)}</dd><dt>Needed per remaining day</dt><dd>${D.lakh((revT - rev) / (D.MONTH_DAYS - D.DAY))}</dd></dl>
-      <h4>Sales vs account management</h4><div class="split"><span style="flex:${sales};background:var(--teal)"></span><span style="flex:${am};background:var(--marigold)"></span></div>
-      <dl style="margin-top:4px"><dt>Sales</dt><dd>${D.lakh(sales)}</dd><dt>Account management</dt><dd>${D.lakh(am)}</dd></dl>
-      <h4>By team</h4><dl>${teamSplit.map(([n, v]) => `<dt>${n}</dt><dd>${D.lakh(v)}</dd>`).join('')}</dl>
-      <h4>Floor today</h4><dl><dt>Dials, unique connects</dt><dd>${floor.reduce((a, r) => a + r.dials, 0).toLocaleString('en-IN')}, ${floor.reduce((a, r) => a + r.connected, 0)}</dd></dl>`
-  },
-  {
-    src: 'Talent Radar', title: 'Recruitment delivery', link: '../talent-radar/index.html',
-    v: permGP / permT, num: D.lakh(permGP), sub: `permanent-hiring GP of ${D.lakh(permT)}`,
-    back: `<h4>Pods vs target</h4><dl>${perm.map(x => `<dt>${x.p.name}, led by ${x.p.lead}</dt><dd>${D.lakh(x.t.gp)} / ${D.lakh(x.p.target)}</dd>`).join('')}
-      <dt>Crest (staffing)</dt><dd>${crest.t.joiners + crest.t.bulkCounted} / ${crest.p.targetJoiners} joiners</dd></dl>
-      <h4>Funnel this month</h4><dl><dt>CVs shared</dt><dd>${pods.reduce((a, x) => a + x.t.cvs, 0)}</dd><dt>Interviews done</dt><dd>${pods.reduce((a, x) => a + x.t.attended, 0)}</dd><dt>Offers</dt><dd>${pods.reduce((a, x) => a + x.t.offers, 0)}</dd><dt>Joiners</dt><dd>${pods.reduce((a, x) => a + x.t.joiners, 0)}</dd></dl>
-      <h4>Compared with October</h4><dl><dt>October GP (all pods)</dt><dd>${D.lakh(pods.reduce((a, x) => a + x.t.octGP, 0))}</dd></dl>`
-  },
-  {
-    src: 'Delivery Desk', title: 'Campus calling, today', link: '../delivery-desk/index.html',
-    v: dials / dialT, num: dials.toLocaleString('en-IN'), sub: `dials of ${dialT.toLocaleString('en-IN')} target, ${X.interns.length} interns`,
-    back: `<dl><dt>Unique connects</dt><dd>${conns} / ${X.interns.length * X.CONNECT_TARGET}</dd><dt>Connect rate</dt><dd>${D.pct(conns / dials)}</dd><dt>Registrations driven</dt><dd>${X.interns.reduce((a, i) => a + i.regs, 0)}</dd><dt>Follow-up emails pending</dt><dd>${fuGap}</dd></dl>
-      <h4>Live campaigns</h4><dl>${X.campaigns.filter(c => c.live).map(c => `<dt>${c.name}</dt><dd>${c.regs.toLocaleString('en-IN')}</dd>`).join('')}</dl>
-      <h4>Promotion spend, November</h4><dl><dt>Email and WhatsApp</dt><dd>${D.inr(X.spend.emailsSent * X.spend.emailRate + X.spend.waDelivered * X.spend.waRate)}</dd></dl>`
-  },
-];
-// delivery compares against a full day, so treat its "pace" as end-of-day: verdict on raw %
-cards[2].vd = cards[2].v >= 1 ? ['ok', 'Floor target met'] : cards[2].v >= 0.85 ? ['mid', 'Close to the floor target'] : ['bad', 'Below the floor target'];
-
-document.getElementById('deck').innerHTML = cards.map((c, i) => {
-  const vd = c.vd || verdict(c.v), mark = i === 2 ? 1 : pace;
-  return `<button class="card" aria-pressed="false" aria-label="${c.title}. Select to flip for details.">
-    <div class="inner">
-      <div class="face front"><div class="src"><span>${c.src}</span><span>${i + 1} of ${cards.length}</span></div><h3>${c.title}</h3>
-        <div class="hero-num">${c.num}</div><div class="hero-sub">${c.sub}</div>
-        <div class="pacebar"><span style="width:${Math.min(100, c.v * 100)}%"></span><i style="left:${mark * 100}%"></i></div>
-        <div><span class="verdict ${vd[0]}">${vd[1]}</span></div>
-        <div class="flip-hint">Select to see the breakdown</div></div>
-      <div class="face reverse"><div class="src"><span>${c.src}</span><span>Select to flip back</span></div><h3 style="font-size:22px">${c.title}</h3>${c.back}
-        <a class="open" href="${c.link}">Open ${c.src}</a></div>
-    </div></button>`;
-}).join('');
-document.querySelectorAll('.card').forEach(c => c.addEventListener('click', e => {
-  if (e.target.closest('a')) return;
-  c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true');
-}));
-
-// rule-generated brief
-const items = [];
-const revNeed = (revT - rev) / (D.MONTH_DAYS - D.DAY);
-const revRun = rev / D.DAY;
-items.push(`SMB revenue is at ${D.pct(rev / revT)} with ${D.MONTH_DAYS - D.DAY} days left. Closing the month needs ${D.lakh(revNeed)} a day, against a current run rate of ${D.lakh(revRun)} a day.`);
-const worstPod = [...perm].sort((a, b) => a.t.gp / a.p.target - b.t.gp / b.p.target)[0];
-items.push(`${worstPod.p.name} is the furthest behind of the permanent-hiring pods, at ${D.pct(worstPod.t.gp / worstPod.p.target)} of its ${D.lakh(worstPod.p.target)} target. It's worth a check-in with ${worstPod.p.lead}.`);
-const lowTeam = R.salesTeams.map(t => { const rs = R.salesReps.filter(r => r.team === t.name); return [t, rs.reduce((a, r) => a + r.byCycle['2026-11-C2'], 0) / (rs.length * R.SALES_TARGET)]; }).sort((a, b) => a[1] - b[1])[0];
-items.push(fuGap > 40
-  ? `Interns have ${fuGap} follow-up emails pending after unanswered calls. This usually means calls are being logged without the follow-up being done.`
-  : `${lowTeam[0].name} is lowest in the current sales cycle, at ${D.pct(lowTeam[1])}.`);
-document.getElementById('brief').innerHTML = items.map(t => `<li>${t}</li>`).join('');
+const deck = document.getElementById('deck');
+function renderDeck() {
+  const { cards, items } = compute();
+  if (!deck.children.length) {
+    deck.innerHTML = cards.map((c, i) => `<button class="card" aria-pressed="false" aria-label="${c.title}. Select to flip for details.">
+      <div class="inner">
+        <div class="face front"><div class="src"><span>${c.src}</span><span>${i + 1} of ${cards.length}</span></div><h3>${c.title}</h3>
+          <div class="hero-num" data-f></div><div class="hero-sub" data-s></div>
+          <div class="pacebar"><span data-b></span><i data-m></i></div>
+          <div><span class="verdict" data-v></span></div>
+          <div class="flip-hint">Select to see the breakdown</div></div>
+        <div class="face reverse"><div class="src"><span>${c.src}</span><span>Select to flip back</span></div><h3 style="font-size:22px">${c.title}</h3><div data-back></div>
+          <a class="open" href="${c.link}">Open ${c.src}</a></div>
+      </div></button>`).join('');
+    deck.querySelectorAll('.card').forEach(c => c.addEventListener('click', e => { if (e.target.closest('a')) return; c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); }));
+  }
+  [...deck.children].forEach((el, i) => {
+    const c = cards[i];
+    el.querySelector('[data-f]').textContent = c.num;
+    el.querySelector('[data-s]').textContent = c.sub;
+    el.querySelector('[data-b]').style.width = Math.min(100, c.v * 100) + '%';
+    el.querySelector('[data-m]').style.left = c.mark * 100 + '%';
+    const v = el.querySelector('[data-v]'); v.className = 'verdict ' + c.vd[0]; v.textContent = c.vd[1];
+    el.querySelector('[data-back]').innerHTML = c.back;
+  });
+  document.getElementById('brief').innerHTML = items.map(t => `<li>${t}</li>`).join('');
+  Live.tweenStats(deck, '.hero-num');
+}
+renderDeck();
+const srcOf = { revenue: 0, brain: 1, talent: 2, delivery: 3 };
+Live.on(ev => { renderDeck(); if (ev && srcOf[ev.area] !== undefined) Live.flash(deck.children[srcOf[ev.area]].querySelector('.hero-num')); });
+Live.start({ bar: document.getElementById('live-bar'), every: 2000 });
+}
 </script>
 <script src="../assets/js/case.js"></script>
 </body>

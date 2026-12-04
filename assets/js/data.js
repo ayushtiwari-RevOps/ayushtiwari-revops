@@ -21,6 +21,7 @@
   // ---------- formatting ----------
   const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
   const lakh = n => {
+    if (Math.abs(n) >= 10000000) return '₹' + (n / 10000000).toFixed(2).replace(/\.?0+$/, '') + 'Cr';
     if (Math.abs(n) >= 100000) return '₹' + (n / 100000).toFixed(n >= 1000000 ? 1 : 2).replace(/\.?0+$/, '') + 'L';
     if (Math.abs(n) >= 1000) return '₹' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
     return '₹' + Math.round(n);
@@ -243,5 +244,62 @@
   const spend = { emailsSent: 184000, emailRate: 0.012, waDelivered: 6250, waRate: 0.8 };
   const delivery = { campaigns, interns, associates, spend, DIAL_TARGET: 200, CONNECT_TARGET: 50, LEADS_PER_DAY: 120, LOW_PERF: 0.65 };
 
-  window.Demo = { DEMO_DATE, DAY, MONTH_DAYS, inr, lakh, pct, exGST, rng, rand, randInt, pick, person, company, revenue, talent, delivery };
+
+  // =========================================================
+  // SALES BRAIN: enterprise AEs (commitments) + recruitment sales (meetings)
+  // =========================================================
+  const STAGES = ['Discovery', 'Proposal', 'Negotiation', 'Won', 'Lost'];
+  const aes = [];
+  for (let i = 0; i < 9; i++) {
+    const skill = rand(0.5, 1.4);
+    const a = { name: person(), skill, commit: Math.round(rand(8, 18)) * 100000 };
+    a.booked = randInt(18, 34);
+    a.completed = Math.round(a.booked * rand(0.6, 0.85));
+    a.noShow = randInt(1, 4);
+    a.calls = randInt(160, 320); a.emails = randInt(90, 210);
+    aes.push(a);
+  }
+  const ENT_ACCOUNTS = ['Arclight Systems', 'Brightwave Foods', 'Cobalt Logistics', 'Deltaforge Steel', 'Evergreen Pharma', 'Fable Media', 'Granite Infra', 'Helix Biotech', 'Indus Mobility', 'Juniper Retail', 'Kestrel Aero', 'Lumen Energy', 'Meridian Bank', 'Northgate Insurance', 'Orchid Hotels', 'Prism Telecom', 'Quartz Semis', 'Redwood Realty', 'Sable Consulting', 'Tidal Motors', 'Umber Textiles', 'Vantage Health', 'Willow Edtech', 'Zenith Chemicals', 'Aster Labs', 'Beacon Freight', 'Crest Hospitality', 'Dune Solar', 'Ember Fintech', 'Fjord Shipping', 'Grove Agritech', 'Harbor Logistics', 'Ivory Cosmetics', 'Jade Electronics', 'Kite Analytics', 'Lotus Apparel', 'Mosaic Studios', 'Nimbus Cloud', 'Opal Diagnostics', 'Pinnacle Cement', 'Quill Robotics', 'Rune Security'];
+  const deals = []; let di = 0;
+  const nextAcc = () => ENT_ACCOUNTS[di % ENT_ACCOUNTS.length] + (di >= ENT_ACCOUNTS.length ? ' (unit 2)' : '');
+  aes.forEach(a => {
+    // won so far this month, split into 1–2 deals
+    let wonTarget = a.commit * rand(0.3, 1.05) * a.skill / 1.1;
+    const nWon = wonTarget > 900000 ? 2 : 1;
+    for (let k = 0; k < nWon; k++) {
+      deals.push({ id: 'D' + (100 + di), account: nextAcc(), owner: a.name, stage: 'Won', value: Math.round(wonTarget / nWon / 50000) * 50000, age: randInt(20, 70) }); di++;
+    }
+    const open = randInt(2, 4);
+    for (let k = 0; k < open; k++) {
+      const r = rng();
+      const stage = r < 0.4 ? 'Discovery' : r < 0.72 ? 'Proposal' : r < 0.92 ? 'Negotiation' : 'Lost';
+      deals.push({ id: 'D' + (100 + di), account: nextAcc(), owner: a.name, stage, value: Math.round(rand(3, 22)) * 50000, age: randInt(3, 60) }); di++;
+    }
+  });
+  aes.forEach(a => { a.achieved = deals.filter(d => d.owner === a.name && d.stage === 'Won').reduce((s, d) => s + d.value, 0); });
+
+  // attendee-verified meeting sample (shows the counting rule)
+  const ae = n => aes[n].name;
+  const meetingSample = [
+    { title: 'Arclight Systems: hiring plan review', owner: ae(0), attendees: [ae(0), ae(3)], status: 'Completed', internal: false },
+    { title: 'Weekly pipeline review', owner: ae(1), attendees: [ae(1), ae(2), ae(4)], status: 'Completed', internal: true },
+    { title: 'Meridian Bank: campus drive pitch', owner: ae(2), attendees: [ae(2)], status: 'No show', internal: false },
+    { title: 'Helix Biotech: proposal walkthrough', owner: ae(3), attendees: [ae(3), ae(0), ae(5)], status: 'Completed', internal: false },
+    { title: 'Quartz Semis: discovery call', owner: ae(4), attendees: [ae(4)], status: 'Rescheduled', internal: false },
+    { title: 'Orchid Hotels: renewal', owner: ae(5), attendees: [ae(5)], status: 'Completed', internal: false },
+  ];
+
+  const recReps = [];
+  for (let i = 0; i < 5; i++) {
+    const isNew = i >= 3;
+    const target = isNew ? 12 : 15;
+    const r = { name: person(), target, isNew };
+    r.done = Math.round(target * rand(0.35, 0.95) * (DAY / MONTH_DAYS) * 1.4);
+    r.booked = r.done + randInt(2, 7);
+    r.leads = randInt(40, 90);
+    recReps.push(r);
+  }
+  const brain = { aes, deals, STAGES, meetingSample, recReps, REC_TEAM_TARGET: recReps.reduce((s, r) => s + r.target, 0) };
+
+  window.Demo = { DEMO_DATE, DAY, MONTH_DAYS, inr, lakh, pct, exGST, rng, rand, randInt, pick, person, company, revenue, talent, delivery, brain };
 })();

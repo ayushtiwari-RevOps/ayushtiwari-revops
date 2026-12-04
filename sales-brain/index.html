@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Brain: enterprise and recruitment sales dashboard (demo)</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<style>
+  .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 980px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .colh { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: 14px; padding: 0 2px 8px; border-bottom: 1.5px solid var(--ink); margin-bottom: 8px; }
+  .colh span { font-weight: 500; color: var(--ink-3); font-size: 12.5px; }
+  .deal { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 9px 11px; margin-bottom: 8px; font-size: 13.5px; }
+  .deal b { display: block; font-weight: 600; }
+  .deal .m { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+  .deal.won { border-color: #9FD0CA; background: #F2FAF8; }
+  .deal.lost { opacity: .55; }
+  .who-cell b { display: block; font-weight: 600; } .who-cell span { color: var(--ink-3); font-size: 12.5px; }
+  .count-yes { color: var(--teal); font-weight: 600; } .count-no { color: var(--brick); }
+  .rulebox { background: var(--mist); border-radius: var(--r-md); padding: 12px 14px; font-size: 14px; margin-top: 12px; }
+  .rulebox ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .fc { display: grid; gap: 10px; }
+  .fc-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 12px; align-items: center; font-size: 14px; }
+  .fc-bar { height: 18px; background: var(--mist); border-radius: 5px; position: relative; overflow: hidden; }
+  .fc-bar span { position: absolute; top: 0; bottom: 0; left: 0; }
+  .fc-bar .w { background: var(--teal); } .fc-bar .p { background: #9FD0CA; }
+  .fc-bar i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <a class="back" href="../index.html">← Back to portfolio</a>
+      <h1>Sales Brain</h1>
+      <p class="sub">One sales view for two businesses: enterprise account executives measured against their monthly commitments, and a recruitment-sales team measured on meetings.</p>
+    </div>
+    <div class="topbar-right"><div class="hero-vis" data-hero="brain"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
+  </header>
+  <div id="live-bar"></div>
+  <div id="case-root" data-case="sales-brain"></div>
+
+  <nav class="tabs" role="tablist" aria-label="Sales Brain views">
+    <button role="tab" aria-selected="true" data-view="overview">Overview</button>
+    <button role="tab" aria-selected="false" data-view="pipeline">Pipeline</button>
+    <button role="tab" aria-selected="false" data-view="meetings">How meetings count</button>
+    <button role="tab" aria-selected="false" data-view="forecast">Forecast</button>
+  </nav>
+
+  <section class="view active" id="v-overview">
+    <div style="margin-bottom:14px" class="seg" id="biz"><button aria-pressed="true" data-b="ent">Enterprise sales</button><button aria-pressed="false" data-b="rec">Recruitment sales</button></div>
+    <div class="stats" id="ov-stats"></div>
+    <div class="panel"><h2 id="ov-title"></h2><p class="hint" id="ov-hint"></p><div class="table-wrap"><table id="ov-table"></table></div></div>
+  </section>
+
+  <section class="view" id="v-pipeline">
+    <div class="stats" id="pl-stats"></div>
+    <div class="panel"><h2>Enterprise pipeline</h2><p class="hint">Each card is one deal. Deals move between stages as the team updates them, and newly won deals turn green.</p><div class="board" id="board"></div></div>
+  </section>
+
+  <section class="view" id="v-meetings">
+    <div class="grid g-main">
+      <div class="panel">
+        <h2>Every meeting counted once, by who was actually there</h2>
+        <p class="hint">Before this, a meeting was credited to whoever booked it, internal reviews counted as client meetings, and a meeting with three account executives was counted three times in the team total.</p>
+        <div class="table-wrap"><table id="mt-table"></table></div>
+        <div class="rulebox"><b>The rule we agreed</b><ol><li>Only meetings marked Completed count. No-shows, reschedules and cancellations don't.</li><li>Internal meetings, such as pipeline reviews and one-to-ones, are excluded.</li><li>Every account executive who owned or attended a meeting gets credit for it.</li><li>The team total counts each meeting once, however many people were in it.</li></ol></div>
+      </div>
+      <div class="panel"><h2>Result for these six meetings</h2><p class="hint">Credit per account executive under the new rule, compared with the old booked-by count.</p><div class="table-wrap"><table id="mt-result"></table></div><p id="mt-team" style="margin:12px 0 0"></p></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-forecast">
+    <div class="stats" id="fc-stats"></div>
+    <div class="panel"><h2>Where each account executive will land</h2><p class="hint">Won so far, plus open pipeline weighted by stage (Discovery 20%, Proposal 45%, Negotiation 70%). The black line marks the commitment. Only the business head sees this view.</p><div class="fc" id="fc"></div></div>
+  </section>
+
+  <p class="footer-note">This is a portfolio recreation with fictional data, and the activity is simulated live. The production version is a Google Apps Script web app that reads each business's team-edited tracker, with role-based views for the business head and team heads.</p>
+</div>
+
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/cases.js"></script>
+<script src="../assets/js/live.js"></script>
+<script>
+{
+const D = Demo, B = D.brain;
+const $ = s => document.querySelector(s);
+const W = { Discovery: 0.2, Proposal: 0.45, Negotiation: 0.7, Won: 1, Lost: 0 };
+let biz = 'ent';
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + b.dataset.view));
+}));
+document.querySelectorAll('#biz button').forEach(b => b.onclick = () => { document.querySelectorAll('#biz button').forEach(x => x.setAttribute('aria-pressed', x === b)); biz = b.dataset.b; renderOverview(); });
+const stat = items => items.map(([k, v, d, c]) => `<div class="stat"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div><div class="d">${d || ''}</div></div>`).join('');
+const pace = D.DAY / D.MONTH_DAYS;
+const openOf = n => B.deals.filter(d => d.owner === n && W[d.stage] > 0 && d.stage !== 'Won');
+
+function renderOverview() {
+  if (biz === 'ent') {
+    const commit = B.aes.reduce((s, a) => s + a.commit, 0), won = B.aes.reduce((s, a) => s + a.achieved, 0);
+    const open = B.deals.filter(d => !['Won', 'Lost'].includes(d.stage));
+    $('#ov-stats').innerHTML = stat([
+      ['Won this month', D.lakh(won), 'of ' + D.lakh(commit) + ' committed'],
+      ['Against commitments', D.pct(won / commit), 'pace today ' + D.pct(pace), won / commit >= pace ? 'up' : 'down'],
+      ['Open pipeline', D.lakh(open.reduce((s, d) => s + d.value, 0)), open.length + ' deals'],
+      ['Client meetings done', B.aes.reduce((s, a) => s + a.completed, 0), 'counted by attendance'],
+    ]);
+    $('#ov-title').textContent = 'Account executives against their monthly commitment';
+    $('#ov-hint').textContent = 'Each account executive commits to a number at the start of the month. The team is measured against those commitments rather than a top-down target.';
+    $('#ov-table').innerHTML = `<thead><tr><th>Account executive</th><th class="num">Commitment</th><th class="num">Won</th><th class="num">%</th><th class="num">Gap</th><th class="num">Open pipeline</th><th class="num">Meetings done</th><th>Status</th></tr></thead><tbody>` +
+      [...B.aes].sort((a, b) => b.achieved / b.commit - a.achieved / a.commit).map(a => {
+        const p = a.achieved / a.commit, st = p >= 1 ? ['ok', 'Commitment met'] : p >= pace ? ['ok', 'On pace'] : p >= pace * 0.7 ? ['mid', 'Behind'] : ['bad', 'At risk'];
+        return `<tr data-who="${a.name}"><td>${a.name}</td><td class="num">${D.lakh(a.commit)}</td><td class="num">${D.lakh(a.achieved)}</td><td class="num"><b>${D.pct(p)}</b><div class="meter" style="margin-top:4px"><span style="width:${Math.min(100, p * 100)}%"></span></div></td><td class="num">${p >= 1 ? '<span class="up">Met</span>' : D.lakh(a.commit - a.achieved)}</td><td class="num">${D.lakh(openOf(a.name).reduce((s, d) => s + d.value, 0))}</td><td class="num">${a.completed} <span style="color:var(--ink-3)">/ ${a.booked} booked</span></td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+      }).join('') + '</tbody>';
+  } else {
+    const done = B.recReps.reduce((s, r) => s + r.done, 0), booked = B.recReps.reduce((s, r) => s + r.booked, 0);
+    $('#ov-stats').innerHTML = stat([
+      ['Meetings done', done, 'of ' + B.REC_TEAM_TARGET + ' team target'],
+      ['Against target', D.pct(done / B.REC_TEAM_TARGET), 'pace today ' + D.pct(pace), done / B.REC_TEAM_TARGET >= pace ? 'up' : 'down'],
+      ['Meetings booked', booked, D.pct(done / booked) + ' held so far'],
+      ['Projected month end', Math.round(done / D.DAY * D.MONTH_DAYS), 'at the current pace'],
+    ]);
+    $('#ov-title').textContent = 'Recruitment sales: meetings against target';
+    $('#ov-hint').textContent = 'This team has no revenue target in this view. It\'s measured on meetings held with hiring managers, and new joiners get a lower target for their first months.';
+    $('#ov-table').innerHTML = `<thead><tr><th>Rep</th><th class="num">Target</th><th class="num">Done</th><th class="num">%</th><th class="num">Booked</th><th class="num">Projection</th><th>Status</th></tr></thead><tbody>` +
+      [...B.recReps].sort((a, b) => b.done / b.target - a.done / a.target).map(r => {
+        const p = r.done / r.target, proj = Math.round(r.done / D.DAY * D.MONTH_DAYS), st = proj >= r.target ? ['ok', 'On track'] : proj >= r.target * 0.8 ? ['mid', 'Needs push'] : ['bad', 'At risk'];
+        return `<tr data-who="${r.name}"><td>${r.name}${r.isNew ? ' <span class="pill neutral">New joiner</span>' : ''}</td><td class="num">${r.target}</td><td class="num">${r.done}</td><td class="num"><b>${D.pct(p)}</b></td><td class="num">${r.booked}</td><td class="num">${proj}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+      }).join('') + '</tbody>';
+  }
+}
+
+function renderPipeline() {
+  const by = s => B.deals.filter(d => d.stage === s);
+  const open = B.deals.filter(d => !['Won', 'Lost'].includes(d.stage));
+  $('#pl-stats').innerHTML = stat([
+    ['Open pipeline', D.lakh(open.reduce((s, d) => s + d.value, 0)), open.length + ' deals'],
+    ['Weighted pipeline', D.lakh(open.reduce((s, d) => s + d.value * W[d.stage], 0)), 'by stage probability'],
+    ['Won this month', D.lakh(by('Won').reduce((s, d) => s + d.value, 0)), by('Won').length + ' deals'],
+    ['Win rate', D.pct(by('Won').length / Math.max(1, by('Won').length + by('Lost').length)), 'of closed deals'],
+  ]);
+  $('#board').innerHTML = B.STAGES.map(s => {
+    const ds = by(s).sort((a, b) => b.value - a.value);
+    return `<div><div class="colh">${s}<span>${ds.length} · ${D.lakh(ds.reduce((t, d) => t + d.value, 0))}</span></div>${ds.map(d => `<div class="deal ${s === 'Won' ? 'won' : s === 'Lost' ? 'lost' : ''}" data-who="${d.id}"><b>${d.account}</b><div class="m"><span>${d.owner}</span><span>${D.lakh(d.value)}</span></div></div>`).join('')}</div>`;
+  }).join('');
+}
+
+function renderMeetings() {
+  const M = B.meetingSample;
+  const counts = m => m.status === 'Completed' && !m.internal;
+  $('#mt-table').innerHTML = '<thead><tr><th>Meeting</th><th>Booked by</th><th>Attended by</th><th>Status</th><th>Counts?</th></tr></thead><tbody>' +
+    M.map(m => `<tr><td>${m.title}${m.internal ? ' <span class="pill neutral">Internal</span>' : ''}</td><td>${m.owner}</td><td>${m.attendees.join(', ')}</td><td>${m.status}</td><td>${counts(m) ? '<span class="count-yes">Yes</span>' : '<span class="count-no">No</span>'}</td></tr>`).join('') + '</tbody>';
+  const people = [...new Set(M.flatMap(m => [m.owner, ...m.attendees]))];
+  const rows = people.map(p => ({ p, old: M.filter(m => m.owner === p).length, now: M.filter(m => counts(m) && (m.owner === p || m.attendees.includes(p))).length }));
+  $('#mt-result').innerHTML = '<thead><tr><th>Account executive</th><th class="num">Old count (booked)</th><th class="num">New count</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td>${r.p}</td><td class="num">${r.old}</td><td class="num"><b>${r.now}</b></td></tr>`).join('') + '</tbody>';
+  const sumCredits = rows.reduce((s, r) => s + r.now, 0), team = M.filter(counts).length;
+  $('#mt-team').innerHTML = `Credits add up to ${sumCredits}, but the team total is <b>${team} meetings</b>, because each meeting is counted only once. The old method reported ${M.length}.`;
+}
+
+function renderForecast() {
+  const rows = B.aes.map(a => { const w = openOf(a.name).reduce((s, d) => s + d.value * W[d.stage], 0); return { a, won: a.achieved, wp: w, proj: a.achieved + w }; }).sort((x, y) => y.proj / y.a.commit - x.proj / x.a.commit);
+  const commit = B.aes.reduce((s, a) => s + a.commit, 0), proj = rows.reduce((s, r) => s + r.proj, 0);
+  $('#fc-stats').innerHTML = stat([
+    ['Projected month end', D.lakh(proj), D.pct(proj / commit) + ' of commitments', proj >= commit ? 'up' : 'down'],
+    ['Won so far', D.lakh(rows.reduce((s, r) => s + r.won, 0)), ''],
+    ['Weighted pipeline', D.lakh(rows.reduce((s, r) => s + r.wp, 0)), 'still to close'],
+    ['Likely to meet commitment', rows.filter(r => r.proj >= r.a.commit).length + ' / ' + rows.length, 'account executives'],
+  ]);
+  const max = Math.max(...rows.map(r => Math.max(r.proj, r.a.commit))) * 1.05;
+  $('#fc').innerHTML = rows.map(r => `<div class="fc-row" data-who="${r.a.name}"><span>${r.a.name}</span><div class="fc-bar" title="Won ${D.lakh(r.won)}, weighted pipeline ${D.lakh(r.wp)}"><span class="p" style="width:${r.proj / max * 100}%"></span><span class="w" style="width:${r.won / max * 100}%"></span><i style="left:${r.a.commit / max * 100}%"></i></div><span class="num" style="text-align:right">${D.lakh(r.proj)}</span></div>`).join('') +
+    `<p class="hint" style="margin:6px 0 0"><span style="color:var(--teal)">■</span> won, <span style="color:#7FBDB6">■</span> weighted pipeline, black line is the commitment.</p>`;
+}
+
+function renderAll() { renderOverview(); renderPipeline(); renderMeetings(); renderForecast(); Live.tweenStats(); }
+renderAll();
+Live.on(ev => { renderAll(); if (ev) { Live.flashWho(document, ev.who); if (ev.id) Live.flashWho(document, ev.id); } });
+Live.start({ areas: ['brain'], bar: $('#live-bar') });
+}
+</script>
+<script src="../assets/js/case.js"></script>
+</body>
+</html>

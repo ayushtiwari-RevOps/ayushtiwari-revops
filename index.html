@@ -7,12 +7,25 @@
 <meta name="description" content="Interactive recreations of the MIS dashboards and automations Ayush Tiwari built for sales, recruitment and campus-delivery teams. All data is fictional.">
 <link rel="stylesheet" href="assets/css/base.css">
 <style>
-  .intro { padding: 56px 0 40px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: end; border-bottom: 1.5px solid var(--ink); }
+  .intro { padding: 40px 0 36px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: start; border-bottom: 1.5px solid var(--ink); }
   @media (max-width: 860px) { .intro { grid-template-columns: 1fr; padding-top: 32px; } }
   .intro h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 8vw, 92px); line-height: .92; letter-spacing: -0.035em; margin: 0; }
   .intro h1 small { display: block; font-size: .34em; font-weight: 600; letter-spacing: -0.01em; color: var(--teal); margin-top: 14px; line-height: 1.15; }
   .intro p { font-size: 17px; margin: 0 0 12px; max-width: 52ch; }
   .intro .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .pulse { margin-top: 26px; background: var(--ink); color: var(--paper); border-radius: var(--r-lg); padding: 16px 20px 14px; }
+  .pulse-h { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #A9B7B9; margin-bottom: 10px; }
+  .pulse-h .lb-dot { display: inline-block; }
+  .pulse-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .pulse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pulse-grid div { min-width: 0; }
+  .pulse-grid b { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -0.02em; line-height: 1.1; border-radius: 6px; }
+  .pulse-grid span { font-size: 12.5px; color: #A9B7B9; }
+  .pulse-last { margin-top: 10px; font-size: 13.5px; color: #DCE4E2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid #2E4650; padding-top: 9px; }
+  .pulse-last span { display: inline-block; } .pulse-last span.in { animation: slidein .45s ease-out; }
+  .mini.live-mini { background: var(--ink); position: relative; padding: 0; border-color: var(--ink); overflow: hidden; }
+  .pulse .flash { animation: flashdark 1.6s ease-out; }
+  .live-mini .hv { position: absolute; inset: 0; }
   .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
   .flow span { background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; }
   .flow em { font-style: normal; color: var(--marigold); font-weight: 700; }
@@ -62,9 +75,19 @@
   <header class="intro">
     <div>
       <h1>Ayush Tiwari<small>MIS and automation for sales and hiring teams</small></h1>
+      <div class="pulse" aria-label="Live activity across the demo dashboards">
+        <div class="pulse-h"><span class="lb-dot" aria-hidden="true"></span>Running live across the five demo dashboards (simulated data)</div>
+        <div class="pulse-grid">
+          <div><b id="p-rev">–</b><span>SMB revenue this month</span></div>
+          <div><b id="p-won">–</b><span>Enterprise deals won</span></div>
+          <div><b id="p-gp">–</b><span>Placement GP</span></div>
+          <div><b id="p-dials">–</b><span>Campus dials today</span></div>
+        </div>
+        <div class="pulse-last" aria-live="polite"><span id="p-last">Starting the feed…</span></div>
+      </div>
     </div>
     <div>
-      <p>I turn spreadsheets that people update by hand into dashboards that update themselves and send their own reports. Below are four of them, each written up as a case study with a demo you can click through.</p>
+      <p>I turn spreadsheets that people update by hand into dashboards that update themselves and send their own reports. Below are five of them, each written up as a case study with a demo you can click through.</p>
       <p style="color:var(--ink-2);font-size:15px">These are working recreations of what I've built. All names, clients and figures in them are fictional.</p>
       <div class="flow" aria-label="Typical pipeline"><span>CRM or database</span><em>→</em><span>Apps Script sync</span><em>→</em><span>Sheets model</span><em>→</em><span>Web dashboard</span><em>→</em><span>Scheduled mail and chat</span></div>
       <div class="links"><a class="btn" href="command-deck/index.html">Start with the Command Deck</a><a class="btn ghost" href="https://github.com/ayushtiwari-RevOps/ayushtiwari-revops" id="gh-link">View the code on GitHub</a><a class="btn ghost" href="https://www.linkedin.com/in/ayushtiwari-revops/">LinkedIn</a></div>
@@ -91,16 +114,18 @@
     </ul>
   </section>
 
-  <p class="footer-note">Built with HTML, CSS and plain JavaScript, with no frameworks. The demo data is generated from a fixed seed in <code>assets/js/data.js</code>, so every dashboard shows the same fictional business.</p>
+  <p class="footer-note">Built with HTML, CSS and plain JavaScript, with no frameworks. The demo data comes from a fixed seed in <code>assets/js/data.js</code>, so every dashboard shows the same fictional business. A simulated feed in <code>assets/js/live.js</code> keeps it moving.</p>
 </div>
+<script src="assets/js/data.js"></script>
 <script src="assets/js/cases.js"></script>
+<script src="assets/js/live.js"></script>
 <script>
 {
-const MINIS = {"command-deck": "<a class=\"mini deck\" href=\"command-deck/index.html\" aria-label=\"Open Command Deck demo\"><span>\u20b948L<small>Revenue</small></span><span>62%<small style=\"color:#A9B7B9\">Hiring</small></span><span>3.1K<small>Dials</small></span></a>", "revenue-arena": "<a class=\"mini\" href=\"revenue-arena/index.html\" aria-label=\"Open Revenue Arena demo\">\n        <div class=\"lane\">1<div><b style=\"width:78%\"></b><i></i></div></div>\n        <div class=\"lane\">2<div><b style=\"width:61%\"></b><i></i></div></div>\n        <div class=\"lane\">3<div><b style=\"width:47%\"></b><i></i></div></div>\n        <div class=\"lane\">4<div><b style=\"width:33%;background:#6FA7A2\"></b><i></i></div></div>\n        <div class=\"lane\">5<div><b style=\"width:18%;background:var(--brick)\"></b><i></i></div></div>\n      </a>", "talent-radar": "<a class=\"mini radar\" href=\"talent-radar/index.html\" aria-label=\"Open Talent Radar demo\">\n        <svg viewBox=\"0 0 150 150\" width=\"150\" height=\"150\" aria-hidden=\"true\"><circle cx=\"75\" cy=\"75\" r=\"62\" fill=\"none\" stroke=\"#E2E9E3\"/><circle cx=\"75\" cy=\"75\" r=\"44\" fill=\"none\" stroke=\"#E2E9E3\"/><circle cx=\"75\" cy=\"75\" r=\"26\" fill=\"none\" stroke=\"#E2E9E3\"/><path d=\"M75 13 A62 62 0 1 1 18 99\" fill=\"none\" stroke=\"#0E6B66\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M75 31 A44 44 0 0 1 110 101\" fill=\"none\" stroke=\"#DE9B12\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>\n      </a>", "delivery-desk": "<a class=\"mini desk\" href=\"delivery-desk/index.html\" aria-label=\"Open Delivery Desk demo\">\n        <span style=\"--w:92%\"></span><span style=\"--w:70%\"></span><span style=\"--w:100%\"></span><span style=\"--w:45%\"></span>\n        <span style=\"--w:81%\"></span><span style=\"--w:63%\"></span><span style=\"--w:30%\"></span><span style=\"--w:88%\"></span>\n        <span style=\"--w:55%\"></span><span style=\"--w:97%\"></span><span style=\"--w:74%\"></span><span style=\"--w:66%\"></span>\n      </a>"};
+const HERO = { 'command-deck': 'deck', 'sales-brain': 'brain', 'revenue-arena': 'arena', 'talent-radar': 'radar', 'delivery-desk': 'desk' };
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 document.getElementById('projects').innerHTML = CASES.map(c => `
   <article class="proj">
-    ${MINIS[c.id] || ''}
+    <a class="mini live-mini" href="${c.path}" aria-label="Open the ${esc(c.name)} demo"><div class="hv" data-hero="${HERO[c.id]}"></div></a>
     <div>
       <h2>${esc(c.name)}</h2>
       <p class="for">${esc(c.tagline)}</p>
@@ -113,6 +138,18 @@ document.getElementById('projects').innerHTML = CASES.map(c => `
       <div class="cta"><a class="btn" href="${c.path}">Open the live demo</a><a class="btn ghost" href="${c.path}#case">Read the full case study</a></div>
     </div>
   </article>`).join('');
+Live.mountHeroes();
+const D = Demo, el = id => document.getElementById(id);
+function pulse(ev) {
+  const R = D.revenue, T = D.talent, X = D.delivery, B = D.brain;
+  el('p-rev').textContent = D.lakh(R.monthSales() + R.monthAM());
+  el('p-won').textContent = D.lakh(B.aes.reduce((s, a) => s + a.achieved, 0));
+  el('p-gp').textContent = D.lakh(T.recruiters.reduce((s, r) => s + r.gp, 0));
+  el('p-dials').textContent = X.interns.reduce((s, i) => s + i.dials, 0).toLocaleString('en-IN');
+  Live.tweenStats(document, '.pulse-grid b');
+  if (ev && ev.text) { const s = el('p-last'); s.textContent = ev.text; s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }
+}
+pulse(); Live.on(pulse); Live.start({ every: 1800 });
 }
 </script>
 </body>

@@ -42,8 +42,9 @@
       <h1>Talent Radar</h1>
       <p class="sub">Delivery tracking for a tech recruitment business with permanent-hiring and staffing pods. Start with the case study below, then try the live demo.</p>
     </div>
-    <span class="demo-flag">Fictional demo data, November 2026, day 20 of 30</span>
+    <div class="topbar-right"><div class="hero-vis" data-hero="radar"></div><span class="demo-flag">Fictional demo data, live simulation</span></div>
   </header>
+  <div id="live-bar"></div>
 
   <div id="case-root" data-case="talent-radar"></div>
 
@@ -110,6 +111,7 @@
 
 <script src="../assets/js/data.js"></script>
 <script src="../assets/js/cases.js"></script>
+<script src="../assets/js/live.js"></script>
 <script>
 const D = Demo, T = D.talent;
 const $ = s => document.querySelector(s);
@@ -122,7 +124,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 }));
 const goTab = v => document.querySelector(`.tabs [data-view="${v}"]`).click();
 
-const totals = Object.fromEntries(T.pods.map(p => [p.id, T.podTotals(p)]));
+let totals = Object.fromEntries(T.pods.map(p => [p.id, T.podTotals(p)]));
+const refreshTotals = () => { totals = Object.fromEntries(T.pods.map(p => [p.id, T.podTotals(p)])); };
 const progress = p => p.type === 'Perm' ? totals[p.id].gp / p.target : (totals[p.id].joiners + totals[p.id].bulkCounted) / p.targetJoiners;
 
 function radar(p) {
@@ -179,7 +182,7 @@ function renderRecruiters() {
       const perm = r.type === 'Perm';
       const a = perm ? r.gp / r.target : r.joiners / r.targetJoiners;
       const st = a >= pace ? ['ok', 'On pace'] : a >= pace * 0.6 ? ['mid', 'Behind'] : ['bad', 'At risk'];
-      return `<tr><td data-n="${r.name}">${r.name}</td><td>${r.podName}</td><td class="num">${r.cvs}</td><td class="num">${r.scheduled} / ${r.attended}</td><td class="num">${r.offers}</td><td class="num">${r.joiners}</td><td class="num">${D.lakh(r.gp)}</td><td class="num">${perm ? D.lakh(r.target) : r.targetJoiners + ' joiners'}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
+      return `<tr data-who="${r.name}"><td data-n="${r.name}">${r.name}</td><td>${r.podName}</td><td class="num">${r.cvs}</td><td class="num">${r.scheduled} / ${r.attended}</td><td class="num">${r.offers}</td><td class="num">${r.joiners}</td><td class="num">${D.lakh(r.gp)}</td><td class="num">${perm ? D.lakh(r.target) : r.targetJoiners + ' joiners'}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`;
     }).join('') + '</tbody>';
   document.querySelectorAll('#rec-table td[data-n]').forEach(td => td.onclick = () => { $('#m-rec').value = td.dataset.n; renderMails(); goTab('mails'); });
 }
@@ -237,6 +240,8 @@ $('#m-pod').innerHTML = T.pods.map(p => `<option value="${p.id}">${p.name}</opti
 $('#m-rec').onchange = renderMails; $('#m-pod').onchange = renderMails;
 
 renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); calc(); renderMails();
+Live.on(ev => { refreshTotals(); renderOverview(); renderRecruiters(); renderQuarter(); renderIncentives(); Live.tweenStats(); if (ev) Live.flashWho(document, ev.who); });
+Live.start({ areas: ['talent'], bar: $('#live-bar') });
 </script>
 <script src="../assets/js/case.js"></script>
 </body>
